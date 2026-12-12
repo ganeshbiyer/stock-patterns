@@ -1,0 +1,484 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock
+Patterns —
+USERGUIDE</title><style>:root{--bg:#f7f7f5;--fg:#1d2024;--muted:#666b73;--line:#dcdfe3;--card:#fff;--accent:#2f6fdf;--code:#eef0f3}
+@media (prefers-color-scheme:dark){:root{--bg:#15171b;--fg:#e4e6ea;--muted:#9aa0a8;--line:#2c3037;--card:#1d2025;--accent:#6ea0ff;--code:#252930}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+.wrap{display:grid;grid-template-columns:260px 1fr;max-width:1240px;margin:0 auto;gap:32px;padding:32px 24px}
+nav#TOC{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:13px;border-right:1px solid var(--line);padding-right:16px}
+nav#TOC ul{list-style:none;padding-left:12px;margin:4px 0}nav#TOC>ul{padding-left:0}nav#TOC a{color:var(--muted);text-decoration:none}nav#TOC a:hover{color:var(--accent)}
+main{min-width:0}h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin-top:40px;padding-top:12px;border-top:1px solid var(--line)}h3{font-size:16px;margin-top:24px}
+a{color:var(--accent)}hr{display:none}
+table{border-collapse:collapse;width:100%;margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--code);font-weight:600}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow:auto}pre code{padding:0;background:none}
+em{color:var(--muted)}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}nav#TOC{position:static;border:0;max-height:none}}</style></head>
+<body><div class="wrap"><nav id="TOC"><ul>
+<li><a href="#stock-patterns--user-guide"
+id="toc-stock-patterns--user-guide">Stock Patterns — User Guide</a>
+<ul>
+<li><a href="#1-start-the-app" id="toc-1-start-the-app">1. Start the
+app</a></li>
+<li><a href="#2-first-time-setup-one-time"
+id="toc-2-first-time-setup-one-time">2. First-time setup (one
+time)</a></li>
+<li><a href="#3-daily-routine-after-market-close"
+id="toc-3-daily-routine-after-market-close">3. Daily routine (after
+market close)</a></li>
+<li><a href="#4-header" id="toc-4-header">4. Header</a></li>
+<li><a href="#5-markets-page" id="toc-5-markets-page">5. Markets
+page</a></li>
+<li><a href="#6-scanners-page" id="toc-6-scanners-page">6. Scanners
+page</a></li>
+<li><a href="#7-backtest-page" id="toc-7-backtest-page">7. Backtest
+page</a></li>
+<li><a href="#8-momentum-page" id="toc-8-momentum-page">8. Momentum
+page</a></li>
+<li><a href="#9-portfolio-page" id="toc-9-portfolio-page">9. Portfolio
+page</a></li>
+<li><a href="#10-watchlist-page" id="toc-10-watchlist-page">10.
+Watchlist page</a></li>
+<li><a href="#11-troubleshooting" id="toc-11-troubleshooting">11.
+Troubleshooting</a></li>
+<li><a href="#12-where-your-data-lives"
+id="toc-12-where-your-data-lives">12. Where your data lives</a></li>
+</ul></li>
+</ul></nav><main><h1 id="stock-patterns--user-guide">Stock Patterns —
+User Guide</h1>
+<p><em>Updated 11 December 2026.</em></p>
+<p>This guide covers how to install the app, load data, use each page,
+and run your daily routine. For the full list of what the app can do,
+see <strong>FEATURES.md</strong>.</p>
+<hr />
+<h2 id="1-start-the-app">1. Start the app</h2>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/stock-patterns</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./run.sh</span>                 <span class="co"># or: .venv/bin/python serve.py 8081</span></span></code></pre></div>
+<p>Open <strong>http://localhost:8081</strong> in your browser.</p>
+<ul>
+<li><strong>Data folder.</strong> On first launch the Setup page opens
+with <code>&lt;app folder&gt;/data</code> as the data folder; change it there if
+you want the data elsewhere. The choice is saved in
+<code>&lt;app folder&gt;/.data_dir</code>, so each copy of the app keeps its own
+data. To override it, set <code>STOCKPATTERNS_DATA_DIR</code>.</li>
+<li><strong>Installing packages.</strong> Use
+<code>.venv/bin/python -m pip install …</code>. The venv's
+<code>pip</code> script points at an old path, so don't call it
+directly.</li>
+<li><strong>After updating Python files</strong> (anything under
+<code>src/</code> or <code>serve.py</code>), stop and restart
+<code>serve.py</code>.</li>
+<li><strong>After updating <code>dashboard.js</code> or
+<code>dashboard.css</code></strong>, hard refresh the browser
+(Ctrl+Shift+R).</li>
+</ul>
+<hr />
+<h2 id="2-first-time-setup-one-time">2. First-time setup (one time)</h2>
+<p>Do these in order.</p>
+<ol type="1">
+<li><strong>Settings → Symbol Sources</strong>
+<ul>
+<li>Download NSE Index Symbol Lists. This gives you Nifty 500, Midcap
+150, ETFs and more.</li>
+<li>Download US Index Symbol Lists (S&amp;P 500).</li>
+<li>Download NSE Sector Symbols. This creates
+<code>sectors/combined.csv</code>, which the sector tabs and RRG
+need.</li>
+<li>Download US Sector Symbols, if you use US markets.</li>
+</ul></li>
+<li><strong>Settings → Universe Config.</strong> Check each market's
+universe CSV and benchmark, and tick Show in Scanners for the markets
+you want scanned.</li>
+<li><strong>Point the app at your bhavcopy archive.</strong> Create
+<code>data/config/bhav.json</code>:
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span> <span class="dt">&quot;bhav_dir&quot;</span><span class="fu">:</span> <span class="st">&quot;/path/to/bhav_copy&quot;</span> <span class="fu">}</span></span></code></pre></div>
+Optional keys: <code>index_map</code> (extra NSE index names → ticker
+files) and <code>exclude_symbols</code> (symbols to keep out of the
+universe). You can put a <code>symbolchange.csv</code> in the same
+folder to map renamed stocks.</li>
+<li><strong>Actions → Download Candle Data.</strong> Select the markets.
+<ul>
+<li><strong>NSE:</strong> the first run builds full history from the
+bhavcopy archive. This takes a while. Your old candles are kept in
+<code>candles/india_backup_&lt;time&gt;</code>.</li>
+<li><strong>US Stocks:</strong> downloads S&amp;P 500 history, including
+delisted members.</li>
+<li>A summary appears at the end, listing anything that failed.</li>
+</ul></li>
+<li><strong>Actions → Download Fundamental Data.</strong> Choose India
+and/or US, and a refresh age (older than 7, 30 or 90 days, or all). This
+runs in the background, and progress shows in the status bar.</li>
+<li><strong>Actions → Build Market Data.</strong> This pre-computes
+breadth, movers, sectors, rotation, sentiment and insiders.</li>
+<li><strong>Run the scans</strong> from the Actions menu, using the
+scanner item for each market.</li>
+</ol>
+<hr />
+<h2 id="3-daily-routine-after-market-close">3. Daily routine (after
+market close)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Where</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Actions → <strong>Download Candle Data</strong></td>
+<td>Adds today's bhavcopy and index closes (NSE) and US prices</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Actions → <strong>Build Market Data</strong></td>
+<td>Refreshes breadth, movers, sectors and sentiment</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Actions → run the <strong>scanners</strong></td>
+<td>Updates Forming / Fresh Breakout / Played Out</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><strong>Scanners</strong> page → Fresh Breakout</td>
+<td>Review new setups, open the research panel</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><strong>Portfolio</strong> → Exit Check</td>
+<td>See holdings that broke their N-day low</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><strong>Markets → Sector Rotation (RRG)</strong></td>
+<td>See which sectors are gaining or losing relative strength</td>
+</tr>
+</tbody>
+</table>
+<p>The bhavcopy download keeps a file only if its date matches the
+trading day. On a holiday, or before NSE publishes, nothing is added.
+Run it again later.</p>
+<hr />
+<h2 id="4-header">4. Header</h2>
+<ul>
+<li><strong>Page tabs:</strong> Markets, Watchlist, Scanners, Backtest,
+Momentum, Portfolio and Settings.</li>
+<li><strong>Market status:</strong> shows whether the Indian and US
+markets are open.</li>
+<li><strong>Actions:</strong> download candles, download fundamentals,
+build market data, run scanners, and How the Scans Work.</li>
+<li><strong>Theme swatches:</strong> Navy, Dark, Slate and Light. Your
+choice is remembered.</li>
+</ul>
+<hr />
+<h2 id="5-markets-page">5. Markets page</h2>
+<p>Pick a market (NSE Stocks, NSE ETFs, US Stocks, US ETFs) at the top,
+then a tab. Use <strong>Refresh</strong> to reload the current tab and
+<strong>Filter</strong> to search for a stock.</p>
+<h3 id="market-breadth">Market Breadth</h3>
+<p>Health of the whole market: advancers and decliners, new highs and
+lows, % of stocks above each EMA, and RSI extremes. The table's
+<strong>Scans</strong> column shows which stocks are currently in Fresh
+Breakout. It updates as soon as a scan runs, without rebuilding market
+data.</p>
+<h3 id="gainers--losers">Gainers / Losers</h3>
+<p>Choose a period (1 day to 12 months) to see the top movers.</p>
+<h3 id="sector-performance-and-sector-movement">Sector Performance and
+Sector Movement</h3>
+<p>Equal-weighted sector returns and RS vs the benchmark. Click a sector
+to see its stocks. Sector Movement shows how each sector's rank changed
+from last month.</p>
+<h3 id="rotation-map">Rotation Map</h3>
+<p>The strongest stocks in each sector for the chosen period.</p>
+<h3 id="sector-rotation-rrg">Sector Rotation (RRG)</h3>
+<p>Shows where each sector sits in its rotation cycle against the
+benchmark.</p>
+<ul>
+<li><strong>Right (RS-Ratio above 100):</strong> the sector is
+outperforming the benchmark.</li>
+<li><strong>Up (RS-Momentum above 100):</strong> that outperformance is
+accelerating.</li>
+<li><strong>Quadrants:</strong>
+<ul>
+<li><strong>Leading</strong> (top right): strong and gaining.</li>
+<li><strong>Weakening</strong> (bottom right): strong but losing
+pace.</li>
+<li><strong>Lagging</strong> (bottom left): weak and falling
+further.</li>
+<li><strong>Improving</strong> (top left): weak but picking up.</li>
+</ul></li>
+<li>Sectors usually rotate <strong>clockwise</strong>: Improving →
+Leading → Weakening → Lagging.</li>
+<li><strong>Daily / Weekly:</strong> Weekly is calmer and better for
+positioning. Daily reacts faster.</li>
+<li><strong>Tail:</strong> how many past periods each trail shows. The
+big dot is the latest point.</li>
+<li><strong>Sector list (left):</strong> tick or untick sectors to show
+or hide them. Sort by sector, quadrant or <strong>RS Δ%</strong> (sector
+vs benchmark over the tail). A small dot next to a quadrant means the
+sector just moved into it.</li>
+<li>Hover a row or a trail to highlight that sector.</li>
+<li>What to look for: sectors entering <strong>Improving</strong> or
+<strong>Leading</strong>, with trails pointing up and to the right.</li>
+</ul>
+<h3 id="news-sentiment-fundamentals-insiders">News, Sentiment,
+Fundamentals, Insiders</h3>
+<p>Headlines by sector or custom search; FII/DII sentiment (0–100) with
+history; normalised fundamentals; and bulk, block and large deals with
+insider disclosures. Sentiment and Insiders are India only.</p>
+<p><strong>Fundamentals analysis.</strong> Each stock gets a 0–100 score
+and grade (A–D) from seven sections: Growth &amp; Trend, Profitability
+&amp; Capital Efficiency, Earnings Quality &amp; Cash Flow, Balance
+Sheet &amp; Solvency, Working Capital &amp; Asset Efficiency, Valuation
+&amp; Peers, and Red Flags. Each section shows a verdict (Strong / OK /
+Weak), a one-line reason, the numbers and small trend charts. Valuation
+compares P/E, P/B and EV/EBITDA with the stock’s own 5–10 year bands
+(needs candles) and the median of its industry peers, and has an
+editable DCF calculator. Banks and NBFCs get a lender version (ROE, ROA,
+NPA, equity to assets). The symbol list can be sorted by score or any
+section. Stocks with fewer than 5 years of results have their score
+pulled toward 50.</p>
+<p>The analysis is built at the end of every fundamentals download and
+saved as <code>analysis.json</code> in each stock’s folder plus
+<code>analysis_summary.csv</code> per market. To rebuild it without
+downloading again, click <strong>Rebuild analysis</strong> on the
+Fundamentals page, or run
+<code>.venv/bin/python src/scanners/fundamental_analysis.py --market india</code>
+(or <code>--market us</code>, optionally
+<code>--symbols TCS,INFY</code>). Screener’s public page has no
+contingent liabilities or pledge data, and India uses Investments as the
+cash figure.</p>
+<hr />
+<h2 id="6-scanners-page">6. Scanners page</h2>
+<ol type="1">
+<li>Choose a <strong>market</strong> (or All), a <strong>scan</strong>
+and a <strong>status</strong>:
+<ul>
+<li><strong>Forming:</strong> the setup is building but hasn't broken
+out yet.</li>
+<li><strong>Fresh Breakout:</strong> it broke out recently. This is the
+actionable list.</li>
+<li><strong>Played Out:</strong> the breakout failed or has run its
+course.</li>
+</ul></li>
+<li>Click a row to load its <strong>chart</strong>. Set the interval
+(Daily, Weekly or Monthly) and the timeframe (Fit to Max).</li>
+<li>Click <strong>i</strong> to open the <strong>research
+panel</strong>. It docks on the right and follows your selection. Use ×
+to unpin it.</li>
+<li><strong>Scan Criteria</strong> (sidebar): adjust the dials, then
+<strong>Rerun Scans</strong>. Use <strong>Save Criteria</strong> to keep
+them, or <strong>Restore Defaults</strong> to undo.</li>
+<li><strong>Export</strong> saves the current list as CSV.</li>
+</ol>
+<p><strong>Cycle-High Breakout</strong> looks for long monthly bases
+after a big crash. Its chart opens on Monthly / Max, and the stage
+appears in the chart header:</p>
+<ul>
+<li><strong>Watch:</strong> close is just under the ceiling.</li>
+<li><strong>Breakout:</strong> a monthly close above the ceiling.</li>
+<li><strong>ATH test:</strong> within 5% of the old peak.</li>
+<li><strong>ATH breakout:</strong> above the old peak.</li>
+</ul>
+<h3 id="reading-the-research-panel">Reading the research panel</h3>
+<ul>
+<li><strong>Report card</strong> (India): each section is Good, OK or
+Weak, with reasons. Check <strong>Red flags</strong> first.</li>
+<li><strong>Delivery bars:</strong> each bar is one session.
+<ul>
+<li><strong>Strong:</strong> delivery quantity and % are both above
+normal, which suggests real buying.</li>
+<li><strong>Churn:</strong> high volume but low delivery %, which is
+mostly intraday trading.</li>
+<li><strong>Distribution?:</strong> heavy delivery on a down day.</li>
+<li>Caution: block deals can inflate a single day, F&amp;O arbitrage
+adds delivery that isn't directional, and BE-series stocks always show
+100%.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="7-backtest-page">7. Backtest page</h2>
+<ol type="1">
+<li>Choose the <strong>scan</strong>, <strong>market</strong>,
+<strong>dates</strong> and <strong>capital</strong>.</li>
+<li><strong>Entry:</strong> Next open is the default and the more
+realistic choice. Signal-day close assumes you buy at the same close
+that triggered the signal.</li>
+<li><strong>Stop:</strong> % below entry, ATR multiple, or no stop.</li>
+<li><strong>Position size:</strong> risk % of capital, a fixed amount,
+or none (equal weight).</li>
+<li><strong>Trailing:</strong> none, fixed %, or ATR Chandelier.</li>
+<li><strong>Exits:</strong>
+<ul>
+<li><strong>Take-profit %.</strong></li>
+<li><strong>Trend-break days:</strong> exits when price breaks the N-day
+low. Set it to 0 to turn it off. The default of 20 is on.</li>
+<li><strong>Max hold days:</strong> a time exit at the close. 0 = off.
+Use this when you run without a stop, or positions can stay open
+forever.</li>
+</ul></li>
+<li><strong>Portfolio:</strong> max concurrent positions, capital per
+trade, rank by, re-entry cooldown, fixed or compounding size.</li>
+<li><strong>Costs:</strong> tick Slippage and Charges for realistic
+results.</li>
+<li>Click <strong>Run</strong>. You get the metrics, equity curve, PnL
+heatmap, closed trades and open positions.</li>
+<li><strong>Save</strong> a run by name. Use the
+<strong>Library</strong> to reopen or delete saved runs.</li>
+</ol>
+<p><strong>Tips</strong></p>
+<ul>
+<li>If a "no stop + take-profit" test loses money, check whether
+trend-break is still at 20.</li>
+<li>Open positions at the end are valued at the last close, and they are
+listed separately.</li>
+</ul>
+<hr />
+<h2 id="8-momentum-page">8. Momentum page</h2>
+<ol type="1">
+<li>Click <strong>Define Momentum Scan</strong>. Set the name, market,
+source (symbol list or watchlist), benchmark, Top N, exit rank, capital
+per trade, minimum quantity and sector tilt.</li>
+<li><strong>Run</strong> the scan. Results are ranked by composite
+score, and stocks failing the trend gate are excluded.</li>
+<li><strong>Rebalance</strong> monthly: sell anything ranked worse than
+the exit rank, then buy the next best to get back to Top N.</li>
+</ol>
+<hr />
+<h2 id="9-portfolio-page">9. Portfolio page</h2>
+<ul>
+<li>Create a portfolio with <strong>New Portfolio</strong>, then use
+<strong>Add Holding</strong> (symbol, buy price, quantity, buy
+date).</li>
+<li><strong>Import Holdings from CSV:</strong> columns
+<code>Symbol, Buy Price, Quantity, Buy Date</code>. Download the sample
+to see the format. Choose append, or <strong>Replace all</strong> (this
+deletes the existing lots).</li>
+<li><strong>Exit Check:</strong> switch it on per portfolio and set N
+(default 20). Holdings that closed below the lowest low of the previous
+N days are flagged, which signals an exit at the next open.</li>
+<li><strong>Overview, Holdings, Closed Trades:</strong> summary,
+sortable tables and CSV export.</li>
+<li>Prices come from the latest candle, so run Download Candle Data
+first.</li>
+</ul>
+<hr />
+<h2 id="10-watchlist-page">10. Watchlist page</h2>
+<ul>
+<li>Add stocks with <strong>+Watch</strong> from any row, or from the
+watchlist page.</li>
+<li>Use <strong>Manage watchlists</strong> to create, rename, reorder or
+delete lists.</li>
+<li>When a watchlist stock enters Fresh Breakout, an alert banner
+appears. Dismiss it once you've looked.</li>
+</ul>
+<hr />
+<h2 id="11-troubleshooting">11. Troubleshooting</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Changes not showing</td>
+<td>Restart <code>serve.py</code> (Python changes) and hard refresh
+(JS/CSS changes)</td>
+</tr>
+<tr class="even">
+<td>"Benchmark data unavailable" in the research panel</td>
+<td>Run Download Candle Data. Index files are restored from the backup
+folder automatically. Restart <code>serve.py</code>.</td>
+</tr>
+<tr class="odd">
+<td>Bhavcopy download added nothing</td>
+<td>NSE hasn't published yet, or it's a holiday. Try again later.</td>
+</tr>
+<tr class="even">
+<td>Fundamentals stuck at "Initialising…"</td>
+<td>Restart <code>serve.py</code>. Downloads run in a background
+thread.</td>
+</tr>
+<tr class="odd">
+<td>Scans column or scan lists look stale</td>
+<td>Run the scanners again. The Scans column reads the latest scan
+results directly.</td>
+</tr>
+<tr class="even">
+<td>RRG says "No sector data"</td>
+<td>Download NSE Sector Symbols (Settings), then Download Candle
+Data.</td>
+</tr>
+<tr class="odd">
+<td>RRG says the benchmark has no candles</td>
+<td>Download Candle Data for that market.</td>
+</tr>
+<tr class="even">
+<td>A stock's chart has a big false gap</td>
+<td>Probably a demerger (not adjusted yet). Check the corporate
+action.</td>
+</tr>
+<tr class="odd">
+<td><code>pip</code> errors</td>
+<td>Use <code>.venv/bin/python -m pip</code>.</td>
+</tr>
+<tr class="even">
+<td>Testing POSTs with curl</td>
+<td>Get a token from <code>GET /csrf-token</code> and send it as
+<code>X-CSRF-Token</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="12-where-your-data-lives">12. Where your data lives</h2>
+<table>
+<thead>
+<tr class="header">
+<th>What</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Candles</td>
+<td><code>data/candles/india</code>, <code>data/candles/us</code>
+(Parquet)</td>
+</tr>
+<tr class="even">
+<td>Point-in-time universes</td>
+<td><code>data/universe/</code></td>
+</tr>
+<tr class="odd">
+<td>Scan states</td>
+<td><code>data/scanner/screen_state/&lt;market&gt;/</code></td>
+</tr>
+<tr class="even">
+<td>Market data cache</td>
+<td><code>data/market_data/</code></td>
+</tr>
+<tr class="odd">
+<td>Backtests</td>
+<td><code>data/backtests/</code></td>
+</tr>
+<tr class="even">
+<td>Momentum</td>
+<td><code>data/momentum/</code></td>
+</tr>
+<tr class="odd">
+<td>Portfolio</td>
+<td><code>data/portfolio/</code></td>
+</tr>
+<tr class="even">
+<td>Bhavcopy settings</td>
+<td><code>data/config/bhav.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Back up your data folder regularly.</p>
+<p><em>For research and education. Not investment
+advice.</em></p></main></div></body></html>

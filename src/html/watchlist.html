@@ -1,0 +1,72 @@
+<div id="page-watchlist" class="page" style="padding: 0 16px 16px 16px;">      <!-- Watchlist toolbar -->
+      <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel-bg); display: flex; gap: 10px; align-items: center; flex-shrink: 0; flex-wrap: wrap; position: relative;">
+        <div style="font-size: 0.95rem; color: var(--text); font-weight: 700; flex-shrink: 0;">Watchlist</div>
+        <div class="dropdown" style="flex-shrink: 0; min-width: 200px; margin-right: 12px;">
+          <button class="scan-btn dropdown-toggle" id="btn-watchlist-dropdown" type="button" style="width:100%;text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:4px;background:var(--accent);color:var(--surface);font-size:0.875rem;font-weight:600;">
+            Active: <span id="watchlist-active-name">My Watchlist</span> <span style="font-size:0.65rem;color:var(--surface);margin-left:6px;">▾</span>
+          </button>
+          <div class="dropdown-menu" id="watchlist-dropdown-menu" style="min-width:260px;"></div>
+        </div>
+        <div style="flex: 1; min-width: 220px; max-width: 340px; display: flex; gap: 6px; flex-shrink: 1;">
+          <input type="text" id="watchlist-search" placeholder="Add a stock (Nifty 500 / SP500)…"
+            oninput="updateWatchlistSearchClear(); fetchSymbolSuggestions('watchlist-search', 'watchlist-suggestions');"
+            onkeypress="if(event.key==='Enter'){addSearchedSymbol(); return false;}"
+            onblur="setTimeout(hideSuggestions, 150);"
+            style="flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font-size: 0.875rem; position: relative;">
+          <div id="watchlist-suggestions" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:1000;width:100%;max-height:240px;overflow-y:auto;margin-top:4px;"></div>
+          <button class="scan-btn" id="watchlist-search-clear" onclick="clearWatchlistSearch()" style="padding: 8px 10px; font-size: 0.78rem; visibility: hidden;">×</button>
+        </div>
+        <div id="watchlist-search-hint" style="font-size:0.68rem;color:var(--muted);margin-top:2px;"></div>
+        <button class="scan-btn" id="btn-watchlist-refresh" onclick="loadWatchlist()" style="padding:8px 14px;">Refresh</button>
+        <div id="watchlist-count" style="font-size: 0.72rem; color: var(--muted-dark); flex-shrink: 0;">0 stocks</div>
+        <button class="scan-btn" id="btn-watchlist-manager" onclick="toggleWatchlistManager()" title="Manage watchlists" style="margin-left: auto; padding:8px 14px;">⚙ Manage</button>
+      </div>
+
+      <!-- Search suggestions dropdown -->
+      <div id="watchlist-search-suggestions" style="position:absolute; margin-top:6px; border:1px solid var(--border); border-radius:4px; background:var(--surface); z-index:50; display:none; min-width:260px; max-height:260px; overflow-y:auto; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
+
+      <!-- Alerts banner -->
+      <div id="watchlist-alerts-banner" style="padding: 10px 20px; border-bottom: 1px solid var(--border); border-radius: 0; display: none; flex-direction: column; gap: 6px; flex-shrink: 0;">
+        <div style="display: flex; align-items: center; gap: 8px;"><strong>🔔 Alerts</strong> <span id="watchlist-alerts-text"></span></div>
+        <div style="display: flex; gap: 8px;">
+          <button class="scan-btn" id="btn-watchlist-alerts-dismiss" onclick="dismissWatchlistAlerts()" style="padding:4px 10px;font-size:0.72rem;">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Stocks panel (left, always visible) -->
+      <div id="watchlist-stocks-panel" style="flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden;">
+        <div style="padding: 10px 16px; border-bottom: 1px solid var(--row-border); background: var(--surface); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+          <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Stocks</div>
+          <div id="watchlist-stocks-count" style="font-size: 0.72rem; color: var(--muted-dark);">0 stocks</div>
+        </div>
+        <table class="sp-table">
+          <thead>
+            <tr style="background:var(--panel-bg);">
+              <th class="text-left" onclick="sortWatchlist('symbol')" style="cursor:pointer;user-select:none;">Symbol <span id="wl-sort-symbol"></span></th>
+              <th class="text-right" onclick="sortWatchlist('close')" style="cursor:pointer;user-select:none;">Close <span id="wl-sort-close"></span></th>
+              <th class="text-right" onclick="sortWatchlist('daily')" style="cursor:pointer;user-select:none;">Daily <span id="wl-sort-daily"></span></th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="watchlist-stocks-body"></tbody>
+        </table>
+        <div id="watchlist-stocks-list" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0;">
+          <div style="padding: 24px 16px; text-align: center; color: var(--muted-dark);">Select a watchlist to see stocks.</div>
+        </div>
+      </div>
+
+      <!-- Watchlist manager panel (right, hidden by default, slides out) -->
+      <div id="watchlist-manager-panel" class="watchlist-manager-panel">
+        <div class="watchlist-manager-header">
+          <div class="watchlist-manager-title">Manage watchlists</div>
+          <button class="modal-close" onclick="toggleWatchlistManager()">&times;</button>
+        </div>
+        <div id="watchlist-manager-list" class="watchlist-manager-body">
+          <div style="padding: 24px 16px; text-align: center; color: var(--muted-dark);">Loading watchlists…</div>
+        </div>
+        <div class="watchlist-manager-footer">
+          <button class="scan-btn" onclick="createWatchlist(); return false;" style="flex: 1; font-size: 0.8rem;">+ Add new watchlist</button>
+        </div>
+      </div>
+
+</div>

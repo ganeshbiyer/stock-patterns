@@ -1,0 +1,18 @@
+# Stock Patterns Scanner — Python dependencies
+pandas
+numpy
+yfinance
+pandas_ta_classic
+scipy
+requests
+holidays
+numba
+pyarrow
+nsepython        # FII/DII sentiment, insiders, NSE holidays
+beautifulsoup4   # NSE index list parsing
+# screener_scraper: bundled as src/scanners/screener_scraper.py (needs requests, pandas)
+
+# Phase 4: FastAPI migration
+fastapi
+uvicorn[standard]
+python-multipart

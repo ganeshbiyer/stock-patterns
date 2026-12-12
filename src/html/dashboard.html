@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Patterns Scanner — Dashboard</title>
+<link rel="stylesheet" href="/static/dashboard.css?v=98">
+<script>
+  /* Apply saved theme immediately to prevent flash of unstyled content */
+  (function(){
+    var saved = localStorage.getItem('stockpatterns-theme');
+    var t = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var c = document.documentElement.classList;
+    if (t === 'dark' || t === 'navy') c.add('dark');
+    if (t === 'navy') c.add('navy');
+    if (t === 'slate') c.add('slate');
+  })();
+</script>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="sp-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="var(--accent)" />
+              <stop offset="100%" stop-color="var(--accent-hover)" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="6" width="3" height="22" rx="1" fill="url(#sp-grad)" class="mark" />
+          <rect x="7" y="12" width="3" height="16" rx="1" fill="url(#sp-grad)" class="mark" />
+          <rect x="12" y="4" width="3" height="28" rx="1" fill="url(#sp-grad)" class="mark" />
+          <rect x="17" y="18" width="3" height="10" rx="1" fill="url(#sp-grad)" class="mark" />
+          <rect x="22" y="10" width="3" height="18" rx="1" fill="url(#sp-grad)" class="mark" />
+          <rect x="27" y="22" width="3" height="6" rx="1" fill="url(#sp-grad)" class="mark" />
+        </svg>
+        Stock Patterns
+      </div>
+      <div class="tagline">Scanner Dashboard</div>
+    </div>
+    <div class="header-actions">
+      <nav class="page-nav" style="flex: 1;">
+        <button class="page-tab active" id="tab-market" onclick="showPage('market')">Markets</button>
+        <button class="page-tab" id="tab-watchlist" onclick="showPage('watchlist')">Watchlist</button>
+        <button class="page-tab" id="tab-scanners" onclick="showPage('scanners')">Scanners</button>
+        <button class="page-tab" id="tab-backtest" onclick="showPage('backtest')">Backtest</button>
+        <button class="page-tab" id="tab-momentum" onclick="showPage('momentum')">Momentum</button>
+        <button class="page-tab" id="tab-portfolio" onclick="showPage('portfolio')">Portfolio</button>
+        <button class="page-tab" id="tab-settings" onclick="showPage('settings')">Settings</button>
+      </nav>
+      <div class="header-btns">
+        <div class="market-status">
+          <div class="market-status-line"><span class="market-value" id="market-status-indian">—</span><span class="market-tick" id="market-tick-indian">✓</span></div>
+          <div class="market-status-line"><span class="market-value" id="market-status-us">—</span><span class="market-tick" id="market-tick-us">✓</span></div>
+        </div>
+        <div class="dropdown">
+          <button class="scan-btn dropdown-toggle" id="btn-actions" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.82l-0.06.06a2 2 0 0 1-2.82 0l-.06-.06a2 2 0 0 1-1.82-.33h-2.24c-.41-1.07-1.42-1.89-2.63-2.16l-.1-.02a2 2 0 0 1-1.6-1.58l-.02-.1c-.27-1.21-1.09-2.22-2.16-2.63v-2.24c0-.41-.06-.82-.17-1.22a2 2 0 0 1-.33-1.82l-.06-.06a2 2 0 0 1 0-2.82l.06-.06a2 2 0 0 1 2.82 0l.06.06a2 2 0 0 1 1.82.33h2.24c.41 1.07 1.42 1.89 2.63 2.16l.1.02a2 2 0 0 1 1.6 1.58l.02.1c.27 1.21 1.09 2.22 2.16 2.63v2.24c0 .41.06.82.17 1.22a2 2 0 0 1 .33 1.82z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+            Actions ▾
+          </button>
+          <div class="dropdown-menu" id="actions-menu">
+            <a class="dropdown-item" href="#" id="actions-setup" style="display:none;" onclick="openSetup(); return false;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+              First-time Setup
+            </a>
+            <a class="dropdown-item" href="#" onclick="openDownloadCandleModal(); return false;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Candle Data
+            </a>
+            <a class="dropdown-item" href="#" onclick="openDownloadFundamentalsModal(); return false;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Fundemental Data
+            </a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="#" onclick="buildMarketData(); return false;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Build Market Data
+            </a>
+            <div class="dropdown-divider"></div>
+            <div id="actions-scan-items">
+              <!-- populated from Universe Config (first India + first US market) -->
+            </div>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="#" onclick="openHowScans(); return false;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              How Scans Work
+            </a>
+          </div>
+        </div>
+        <div id="theme-toggle" class="theme-swatches" role="radiogroup" aria-label="Theme">
+          <button type="button" class="theme-swatch swatch-navy" data-theme="navy" onclick="setTheme('navy')" title="Navy" aria-label="Navy theme"></button>
+          <button type="button" class="theme-swatch swatch-dark" data-theme="dark" onclick="setTheme('dark')" title="Dark" aria-label="Dark theme"></button>
+          <button type="button" class="theme-swatch swatch-slate" data-theme="slate" onclick="setTheme('slate')" title="Slate" aria-label="Slate theme"></button>
+          <button type="button" class="theme-swatch swatch-light" data-theme="light" onclick="setTheme('light')" title="Light" aria-label="Light theme"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="page-content" style="flex: 1; min-height: 0;">
+    <!-- Page content injected here by showPage() -->
+  </div>
+
+  <div class="page-footer" id="page-footer">
+    <span id="footer-status" style="color:var(--muted-dark);margin-right:16px;font-size:0.68rem;">&nbsp;</span>
+  </div>
+</div>
+
+<div class="modal-overlay" id="howScansModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">ⓘ How the Scans Work</div>
+      <button class="modal-close" onclick="closeHowScans()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="scan-card">
+        <h3>VCP — Volatility Contraction Pattern <span class="badge">tightening base</span></h3>
+        <p>A stock that has been quietly tightening up — daily price swings getting smaller and volume drying up — as it builds a base. Selling pressure appears to have exhausted itself, and the stock is coiling before a potential breakout. When volume surges back in on an up day, it suggests the contraction may be ending and a new move could be starting.</p>
+        <div class="scan-note">Best for: stocks that have been range-bound and are showing shrinking daily ranges with declining volume.</div>
+      </div>
+      <div class="scan-card">
+        <h3>Blue Sky <span class="badge">at / near all-time high</span></h3>
+        <p>A stock trading at or near its all-time high with no overhead resistance. There is no prior supply above — no investors who bought at higher prices and are waiting to sell at breakeven. When a stock breaks out into "blue sky," there is nothing standing between it and higher prices except its own momentum.</p>
+        <div class="scan-note">Best for: stocks making new highs after a period of consolidation, with no significant resistance above the current price.</div>
+      </div>
+      <div class="scan-card">
+        <h3>Multi-year Base <span class="badge">long consolidation</span></h3>
+        <p>A stock that has spent years moving sideways in a slow, wide consolidation. After a long period of accumulation, volatility tends to narrow toward the right side of the base. The breakout above the multi-year resistance level often leads to a significant move because so much time has passed that the market has largely forgotten about the stock.</p>
+        <div class="scan-note">Best for: stocks with a multi-year range-bound history that are now narrowing toward a breakout above the old base top.</div>
+      </div>
+      <div class="scan-card">
+        <h3>IPO Base <span class="badge">post-IPO consolidation</span></h3>
+        <p>A recently listed stock that went through its post-IPO hype cycle, cooled off, and is now building a base. After the initial volatility settles, the stock forms a consolidation pattern. A breakout above that IPO base suggests the stock has found its footing as a public company and may be ready to trend.</p>
+        <div class="scan-note">Best for: stocks within a few years of their IPO that have completed the post-listing volatility and are forming a base.</div>
+      </div>
+      <div class="scan-card">
+        <h3>Donchian Breakout <span class="badge">20-bar high + volume</span></h3>
+        <p>A stock closing above its prior 20-bar high (Donchian Channel upper band) with volume support (RVol > 1) and an uptrend filter (price above EMA 200). The Donchian Channel defines the breakout level, while RVol confirms buying interest and EMA 200 keeps you on the right side of the trend.</p>
+        <div class="scan-note">Best for: momentum breakouts above recent price ceilings with volume confirmation and a bullish trend bias.</div>
+      </div>
+      <div class="scan-card">
+        <h3>Cycle-high Breakout <span class="badge">monthly • old peak, crash, long base</span></h3>
+        <p>An old cycle peak (4+ years ago), a crash of 50% or more, then a 3+ year base with a lower-high ceiling under that peak. <strong>Watch</strong> when the monthly close is within 10% below the ceiling; <strong>Breakout</strong> once a monthly close clears it (within the last 12 months). Example: HEG, Graphite India (2018 peak, 2021 ceiling, 2026 breakout).</p>
+        <div class="scan-note"><strong>Stage:</strong> Watch → Breakout → ATH test (within 5% of the old peak) → ATH breakout. Dropped if more than 25% above the old peak. Confirmations shown: volume surge, near old peak, RS.</div>
+        <div class="scan-note">Best for: multi-year turnarounds heading back to the old high. Needs 2010+ bhavcopy candles; dials in the Criteria sidebar.</div>
+      </div>
+      <div class="scan-card scan-card-wide">
+        <h3>Momentum Scan <span class="badge">composite score • capital-aware</span></h3>
+        <p>Ranks stocks by a composite momentum score built from price returns over multiple lookback periods (1M, 3M, 6M, 12M) plus Relative Strength (RS) versus a benchmark (e.g. Nifty 500 for Indian markets). The score weights recent momentum more heavily, so stocks that are leading the market right now rise to the top.</p>
+        <div class="scan-note"><strong>Capital-aware price filter:</strong> stocks priced above your Capital per Stock × 1.02 buffer (set in Settings → Momentum Config) are excluded before ranking, so you only see stocks you can afford to buy with whole shares.</div>
+        <div class="scan-note"><strong>Top N:</strong> only the highest-scoring symbols are kept as the selection (default 10). Any symbol ranked below your Exit Rank (default 15) is flagged as a potential exit.</div>
+        <div class="scan-note">Best for: finding the strongest trending stocks in a market, with a built-in affordability filter and clear add/exit signals.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="groupProgressModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="group-modal-title">📊 Running Group</div>
+      <button class="modal-close" onclick="closeGroupProgress()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="group-step-text">Starting…</div>
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="group-progress-bar"></div>
+      </div>
+      <div id="group-percent">0%</div>
+      <div id="group-steps-list">
+        <!-- Step items injected by JS -->
+      </div>
+      <div id="group-output" class="group-output"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="group-close-btn" onclick="closeGroupProgress()" style="display:none;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Download Candle Data Modal -->
+<div class="modal-overlay" id="downloadCandleModal" style="display: none;">
+  <div class="modal" style="max-width: 700px;">
+    <div class="modal-header">
+      <div class="modal-title">Download Candle Data</div>
+      <button class="modal-close" onclick="closeDownloadCandleModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <div style="font-size: 0.875rem; color: var(--muted-dark); margin-bottom: 16px;">
+        Select markets to download candle data for. Entries come from Settings → Universe Config.
+      </div>
+      <div id="download-candle-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface);">
+        <!-- populated by JS -->
+      </div>
+      <div id="download-candle-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">
+        No markets defined. Add markets in Settings → Universe Config.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDownloadCandleModal()">Cancel</button>
+      <button class="scan-btn" onclick="downloadSelectedCandles()" style="background: var(--accent); border-color: var(--accent); color: white;">Download</button>
+      <div id="download-candle-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark); align-self: center;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Download Fundemental Data Modal -->
+<div class="modal-overlay" id="downloadFundamentalsModal" style="display: none;">
+  <div class="modal" style="max-width: 700px;">
+    <div class="modal-header">
+      <div class="modal-title">Download Fundemental Data</div>
+      <button class="modal-close" onclick="closeDownloadFundamentalsModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <div style="font-size: 0.875rem; color: var(--muted-dark); margin-bottom: 16px;">
+        Select markets to download fundamental data for. Entries come from Settings → Universe Config.
+        ETF markets are skipped automatically.
+      </div>
+      <div id="download-fundamentals-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface);">
+        <!-- populated by JS -->
+      </div>
+      <div id="download-fundamentals-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">
+        No markets defined. Add markets in Settings → Universe Config.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <label for="download-fundamentals-age" style="font-size:0.85rem;color:var(--muted-dark);align-self:center;">Refresh
+        <select id="download-fundamentals-age" style="margin-left:6px;">
+          <option value="7" selected>older than 7 days</option>
+          <option value="30">older than 30 days</option>
+          <option value="90">older than 90 days</option>
+          <option value="0">everything</option>
+        </select>
+      </label>
+      <button class="btn btn-secondary" onclick="closeDownloadFundamentalsModal()">Cancel</button>
+      <button class="scan-btn" onclick="downloadSelectedFundamentals()" style="background: var(--accent); border-color: var(--accent); color: white;">Download</button>
+      <div id="download-fundamentals-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark); align-self: center;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/dashboard.js?v=194"></script>
+</body>
+</html>

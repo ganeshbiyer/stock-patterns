@@ -1,0 +1,56 @@
+<div id="page-setup" class="page" style="padding: 0 24px 24px 24px; overflow-y: auto; height: 100%; box-sizing: border-box;">
+  <div class="setup-wrap">
+    <div class="setup-head">
+      <h2>Setup</h2>
+      <p id="setup-intro">Creates the data folder and configs, downloads NSE and US history, then builds market data and runs the scanners. A step that fails can be resumed: run Setup again and it continues from there.</p>
+    </div>
+
+    <div class="setup-grid">
+      <!-- Data folder -->
+      <div class="settings-card">
+        <div class="settings-card-header">1. Data folder</div>
+        <p class="settings-card-desc">Where candles, scans, portfolios and settings are stored. Pick a drive with a few GB free.</p>
+        <div class="setup-row">
+          <input type="text" id="setup-data-dir" class="setup-input" spellcheck="false">
+          <button class="scan-btn" id="setup-data-dir-btn" onclick="setupSaveDataDir()">Use this folder</button>
+        </div>
+        <div id="setup-data-dir-msg" class="setup-msg"></div>
+      </div>
+
+      <!-- Options -->
+      <div class="settings-card">
+        <div class="settings-card-header">2. What to download</div>
+        <div class="setup-opts">
+          <label><input type="checkbox" id="setup-india" checked> India (NSE bhavcopy)</label>
+          <label><input type="checkbox" id="setup-us" checked> US (S&amp;P 500 history)</label>
+          <label>History from
+            <select id="setup-from-year">
+              <option value="2010" selected>2010 (full, about 1 to 1.5 h)</option>
+              <option value="2016">2016 (faster)</option>
+              <option value="2020">2020 (quickest)</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="setup-fundamentals"> Fundamentals (slow: about 3 s per stock)</label>
+        </div>
+        <div class="setup-field">
+          <span>Bhavcopy folder</span>
+          <input type="text" id="setup-bhav-dir" class="setup-input" spellcheck="false">
+          <small>Already have bhavcopy_YYYYMMDD.csv files? Point here and only the missing days download.</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-actions">
+      <button class="scan-btn" id="setup-start-btn" onclick="setupStart()">Start setup</button>
+      <span id="setup-start-msg" class="setup-msg"></span>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-header">Progress</div>
+      <ol id="setup-steps" class="setup-steps"></ol>
+      <div id="setup-done" class="setup-done" style="display:none;">
+        Setup complete. <button class="scan-btn" onclick="showPage('market')">Open Markets</button>
+      </div>
+    </div>
+  </div>
+</div>

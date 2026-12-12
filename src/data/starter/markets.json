@@ -1,0 +1,48 @@
+{
+  "markets": [
+    {
+      "country": "India",
+      "name": "NSE Stocks",
+      "universe": "nifty500.csv",
+      "source": "screener.in",
+      "showNews": true,
+      "showSectorData": true,
+      "showFundamentals": true,
+      "showInScanners": true,
+      "benchmark": "^CRSLDX"
+    },
+    {
+      "country": "India",
+      "name": "NSE ETFs",
+      "universe": "indian_etfs.csv",
+      "source": null,
+      "showNews": false,
+      "showSectorData": false,
+      "showFundamentals": false,
+      "showInScanners": false,
+      "benchmark": "^CRSLDX"
+    },
+    {
+      "country": "US",
+      "name": "US Stocks",
+      "universe": "sp500.csv",
+      "source": null,
+      "showNews": true,
+      "showSectorData": true,
+      "showFundamentals": true,
+      "benchmark": "^GSPC",
+      "showInScanners": true
+    },
+    {
+      "country": "US",
+      "name": "US ETFs",
+      "universe": "us_etfs.csv",
+      "source": null,
+      "showNews": false,
+      "showSectorData": false,
+      "showFundamentals": false,
+      "showInScanners": false,
+      "benchmark": "^GSPC"
+    }
+  ]
+}

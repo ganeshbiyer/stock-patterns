@@ -1,0 +1,42 @@
+<div id="page-sectors" class="page" style="padding: 0 16px 16px 16px;">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Sectors</div>
+      <div class="panel-sub">Indian sector performance — equal-weighted constituent returns with month-over-month movement.</div>
+    </div>
+
+    <div class="panel-body" style="padding: 0; display: flex; flex-direction: column; min-height: 0;">
+
+      <!-- Market selector + period -->
+      <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel-bg); display: flex; gap: 12px; align-items: center; flex-shrink: 0; flex-wrap: wrap;">
+        <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Market</div>
+        <div id="sect-mkt-buttons"></div>
+        <div style="flex: 1;"></div>
+
+        <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-right: 8px;">Period</div>
+        <div class="filter-btn active" id="sect-period-1m" onclick="setSectorsPagePeriod('1m')">1M</div>
+        <div class="filter-btn" id="sect-period-3m" onclick="setSectorsPagePeriod('3m')">3M</div>
+        <div class="filter-btn" id="sect-period-6m" onclick="setSectorsPagePeriod('6m')">6M</div>
+        <div class="filter-btn" id="sect-period-12m" onclick="setSectorsPagePeriod('12m')">12M</div>
+
+        <button class="scan-btn" onclick="loadSectorsPageData()" id="btn-sector-refresh">Refresh</button>
+        <div id="sector-status" style="font-size: 0.72rem; color: var(--muted);"></div>
+      </div>
+
+      <!-- Last build date info -->
+      <div style="padding: 8px 20px; border-bottom: 1px solid var(--border-light); background: var(--surface); font-size: 0.7rem; color: var(--muted); display: flex; gap: 24px; flex-wrap: wrap;">
+        <div><strong>Latest:</strong> <span id="sector-latest-date">—</span></div>
+        <div><strong>Previous:</strong> <span id="sector-previous-date">—</span></div>
+      </div>
+
+      <!-- Sector returns + movement table -->
+      <div style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem;">
+        <div id="sectors-table-wrap">
+          <div class="empty-state">Load sector data to see rankings and movement.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+

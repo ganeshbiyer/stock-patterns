@@ -1,0 +1,34 @@
+Symbol,Company Name,Industry
+SPY,SPDR S&P 500 ETF Trust,Equity
+IVV,iShares Core S&P 500 ETF,Equity
+VOO,Vanguard S&P 500 ETF,Equity
+QQQ,Invesco QQQ Trust,Equity
+DIA,SPDR Dow Jones Industrial Average ETF Trust,Equity
+IWM,iShares Russell 2000 ETF,Equity
+VTI,Vanguard Total Stock Market ETF,Equity
+VEA,Vanguard FTSE Developed Markets ETF,Equity
+VWO,Vanguard FTSE Emerging Markets ETF,Equity
+BND,Vanguard Total Bond Market ETF,Fixed Income
+AGG,iShares Core U.S. Aggregate Bond ETF,Fixed Income
+GLD,SPDR Gold Shares,Commodities
+USO,United States Oil Fund,Commodities
+SLV,iShares Silver Trust,Commodities
+VNQ,Vanguard Real Estate ETF,Real Estate
+XLK,Technology Select Sector SPDR Fund,Sector
+XLF,Financial Select Sector SPDR Fund,Sector
+XLE,Energy Select Sector SPDR Fund,Sector
+XLV,Health Care Select Sector SPDR Fund,Sector
+XLI,Industrial Select Sector SPDR Fund,Sector
+XLP,Consumer Staples Select Sector SPDR Fund,Sector
+XLY,Consumer Discretionary Select Sector SPDR Fund,Sector
+XLB,Materials Select Sector SPDR Fund,Sector
+XLU,Utilities Select Sector SPDR Fund,Sector
+XLRE,Real Estate Select Sector SPDR Fund,Sector
+ARKK,ARK Innovation ETF,Thematic
+ARKW,ARK Next Generation Internet ETF,Thematic
+ARKG,ARK Genomic Revolution ETF,Thematic
+SOXX,iShares Semiconductor ETF,Thematic
+SMH,VanEck Semiconductor ETF,Thematic
+IGV,iShares Expanded Tech-Software Sector ETF,Thematic
+XBI,SPDR S&P Biotech ETF,Thematic
+XLC,Communication Services Select Sector SPDR Fund,Sector

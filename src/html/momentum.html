@@ -1,0 +1,176 @@
+<div id="page-momentum" class="page" style="padding: 0 16px 16px 16px;">
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title">Momentum</div></div>
+        <div class="panel-body" style="padding: 16px; flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto;">
+
+            <p style="font-size: 0.875rem; color: var(--muted-dark); margin-bottom: 16px;">
+                Define and run momentum scans. Each scan uses its own symbol list (or watchlist), benchmark,
+                Top N and Exit Rank. Results are stored per scan and shown below without re-running unless you force it.
+            </p>
+
+            <!-- Toolbar -->
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px;">
+                <button class="scan-btn" id="btn-define-momentum-scan" onclick="openMomentumScanModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Define Scan
+                </button>
+                <button class="scan-btn" id="btn-refresh-momentum-scans" onclick="loadMomentumScans()" style="font-size:0.8rem;">Refresh</button>
+                <span id="momentum-scans-status" style="font-size:0.75rem;color:var(--muted-dark);margin-left:auto;"></span>
+            </div>
+
+            <!-- Scan Definitions Table -->
+            <div class="portfolio-section" style="margin-bottom: 20px;">
+                <div class="portfolio-section-header"><h3 class="portfolio-section-title">Scan Definitions</h3></div>
+                <div class="portfolio-table-wrapper momentum-scans-table-wrap" style="overflow-x:auto; max-height: 280px; overflow-y:auto;">
+                    <table class="sp-table momentum-scans-table">
+                        <thead>
+                            <tr style="background: var(--panel-bg);">
+                                <th class="text-left" style="width: 170px;">Scan Name</th>
+                                <th class="text-left" style="width: 130px;">Market</th>
+                                <th class="text-left" style="width: 150px;">Source</th>
+                                <th class="text-left" style="width: 150px;">Benchmark</th>
+                                <th class="text-right" style="width: 70px;">Top N</th>
+                                <th class="text-right" style="width: 80px;">Exit Rank</th>
+                                <th class="text-right" style="width: 75px;">Capital</th>
+                                <th class="text-right" style="width: 80px;">Min Qty</th>
+                                <th class="text-center" style="width: 85px;">Sector Tilt</th>
+                                <th class="text-left" style="width: 100px;">Frequency</th>
+                                <th class="text-left" style="width: 130px;">Last Run</th>
+                                <th class="text-center" style="width: 110px;">Force Re-run</th>
+                                <th class="text-center" style="width: 120px;">Run</th>
+                                <th class="text-center" style="width: 110px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="momentum-scans-body">
+                            <!-- populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="momentum-scans-empty" class="empty-state" style="display:none; padding: 32px; text-align: center;">
+                    No momentum scans defined yet. Click "Define Scan" to create one.
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="portfolio-section" style="min-height: 260px;">
+                <div class="portfolio-section-header"><h3 class="portfolio-section-title" id="momentum-results-title">Scan Results</h3></div>
+                <div id="momentum-results-container" style="padding: 16px; text-align: center; color: var(--muted-dark); min-height: 200px; display:flex;align-items:center;justify-content:center;flex-direction:column;">
+                    <div>Select a scan or run one to view results.</div>
+                    <div style="font-size:0.7rem;margin-top:6px;">Rank · Symbol · Score · Close · 1M · 3M · 6M</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Define / Edit Scan Modal -->
+<div class="modal-overlay" id="momentumScanModal">
+    <div class="modal" style="max-width: 720px;">
+        <div class="modal-header">
+            <div class="modal-title" id="momentumScanModalTitle">Define Momentum Scan</div>
+            <button class="modal-close" onclick="closeMomentumScanModal()">&times;</button>
+        </div>
+        <div class="modal-body" style="padding: 24px;">
+            <form id="momentumScanForm" onsubmit="event.preventDefault(); saveMomentumScan();">
+                <input type="hidden" id="momentumScanKey">
+
+                <div style="display: flex; flex-direction: column; gap: 16px;">
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Scan Name</label>
+                        <input type="text" id="momentumScanName" class="settings-select" style="width:100%;" placeholder="e.g. Nifty 500 Momentum" autocomplete="off" spellcheck="false">
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Market</label>
+                        <select id="momentumScanMarket" class="settings-select" style="width:100%;">
+                          <!-- populated from Universe Config (marketsLists) -->
+                        </select>
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Source Type</label>
+                        <select id="momentumScanSourceType" class="settings-select" style="width:100%;" onchange="toggleMomentumScanSource()">
+                            <option value="symbol_list">Symbol List</option>
+                            <option value="watchlist">Watchlist</option>
+                        </select>
+                    </div>
+
+                    <div id="momentumScanSymbolListGroup">
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Symbol List</label>
+                        <select id="momentumScanSymbolList" class="settings-select themed-scroll" style="width:100%;">
+                            <!-- populated by JS from /symbol-lists -->
+                        </select>
+                        <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">Picks a CSV from data/symbols/. Leave default to scan the full market universe.</div>
+                    </div>
+
+                    <div id="momentumScanWatchlistGroup" style="display:none;">
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Watchlist</label>
+                        <select id="momentumScanWatchlist" class="settings-select themed-scroll" style="width:100%;">
+                            <!-- populated by JS from /watchlist/lists -->
+                        </select>
+                        <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">Uses the live watchlist symbols at scan time.</div>
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Benchmark Symbol</label>
+                        <select id="momentumScanBenchmark" class="settings-select" style="width:100%;">
+                            <!-- populated by JS from /benchmarks -->
+                        </select>
+                        <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">Benchmark used for Relative Strength calculations.</div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                        <div>
+                            <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Top N</label>
+                            <input type="number" id="momentumScanTopN" class="settings-select" style="width:100%;" min="1" value="10">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Exit Rank</label>
+                            <input type="number" id="momentumScanExitRank" class="settings-select" style="width:100%;" min="1" value="15">
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                        <div>
+                            <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Capital / Trade</label>
+                            <input type="number" id="momentumScanCapital" class="settings-select" style="width:100%;" min="0" step="any" placeholder="e.g. 15000">
+                            <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">Capital per stock for this scan (overrides global Settings value).</div>
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Minimum Qty To Buy</label>
+                            <input type="number" id="momentumScanMinQty" class="settings-select" style="width:100%;" min="0" step="any" placeholder="e.g. 1">
+                            <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">If set, buy at least this quantity (whole shares). If empty, fractional buying is allowed.</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:8px;">
+                        <label style="display:flex;align-items:center;gap:8px;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;cursor:pointer;">
+                            <input type="checkbox" id="momentumScanSectorPerf" style="accent-color: var(--accent); width: 16px; height: 16px; margin: 0;">
+                            Sector Tilt
+                        </label>
+                        <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">Blends sector returns across 3M / 6M / 12M and shifts each stock's score by its sector's relative performance (top sectors up, bottom sectors down), then re-ranks.</div>
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Frequency</label>
+                        <select id="momentumScanFrequency" class="settings-select" style="width:100%;">
+                            <option value="Monthly">Monthly</option>
+                            <option value="Weekly">Weekly</option>
+                            <option value="Daily">Daily</option>
+                        </select>
+                        <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;">Display-only. No automation yet.</div>
+                    </div>
+                </div>
+
+                <div style="font-size: 0.75rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border-light);">
+                    Results are saved to data/momentum/<scan key>.json and shown without re-running unless Force Re-run is checked.
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeMomentumScanModal()">Cancel</button>
+            <button class="scan-btn" onclick="saveMomentumScan()" style="background: var(--accent); border-color: var(--accent); color: white;">Save Scan</button>
+        </div>
+    </div>
+</div>

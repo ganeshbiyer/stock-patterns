@@ -1,0 +1,467 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock
+Patterns —
+FEATURES</title><style>:root{--bg:#f7f7f5;--fg:#1d2024;--muted:#666b73;--line:#dcdfe3;--card:#fff;--accent:#2f6fdf;--code:#eef0f3}
+@media (prefers-color-scheme:dark){:root{--bg:#15171b;--fg:#e4e6ea;--muted:#9aa0a8;--line:#2c3037;--card:#1d2025;--accent:#6ea0ff;--code:#252930}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+.wrap{display:grid;grid-template-columns:260px 1fr;max-width:1240px;margin:0 auto;gap:32px;padding:32px 24px}
+nav#TOC{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:13px;border-right:1px solid var(--line);padding-right:16px}
+nav#TOC ul{list-style:none;padding-left:12px;margin:4px 0}nav#TOC>ul{padding-left:0}nav#TOC a{color:var(--muted);text-decoration:none}nav#TOC a:hover{color:var(--accent)}
+main{min-width:0}h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin-top:40px;padding-top:12px;border-top:1px solid var(--line)}h3{font-size:16px;margin-top:24px}
+a{color:var(--accent)}hr{display:none}
+table{border-collapse:collapse;width:100%;margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--code);font-weight:600}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow:auto}pre code{padding:0;background:none}
+em{color:var(--muted)}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}nav#TOC{position:static;border:0;max-height:none}}</style></head>
+<body><div class="wrap"><nav id="TOC"><ul>
+<li><a href="#stock-patterns--feature-list"
+id="toc-stock-patterns--feature-list">Stock Patterns — Feature List</a>
+<ul>
+<li><a href="#1-markets-and-universes"
+id="toc-1-markets-and-universes">1. Markets and universes</a></li>
+<li><a href="#2-candle-data" id="toc-2-candle-data">2. Candle
+data</a></li>
+<li><a href="#3-markets-page" id="toc-3-markets-page">3. Markets
+page</a></li>
+<li><a href="#4-pattern-scanners" id="toc-4-pattern-scanners">4. Pattern
+scanners</a></li>
+<li><a href="#5-scanners-page" id="toc-5-scanners-page">5. Scanners
+page</a></li>
+<li><a href="#6-stock-research-panel" id="toc-6-stock-research-panel">6.
+Stock research panel</a></li>
+<li><a href="#7-backtest" id="toc-7-backtest">7. Backtest</a></li>
+<li><a href="#8-momentum" id="toc-8-momentum">8. Momentum</a></li>
+<li><a href="#9-portfolio" id="toc-9-portfolio">9. Portfolio</a></li>
+<li><a href="#10-watchlist" id="toc-10-watchlist">10. Watchlist</a></li>
+<li><a href="#11-fundamentals" id="toc-11-fundamentals">11.
+Fundamentals</a></li>
+<li><a href="#12-settings" id="toc-12-settings">12. Settings</a></li>
+<li><a href="#13-interface" id="toc-13-interface">13. Interface</a></li>
+<li><a href="#14-data-layout" id="toc-14-data-layout">14. Data
+layout</a></li>
+<li><a href="#15-known-limits" id="toc-15-known-limits">15. Known
+limits</a></li>
+</ul></li>
+</ul></nav><main><h1 id="stock-patterns--feature-list">Stock Patterns —
+Feature List</h1>
+<p><em>Updated 11 December 2026.</em></p>
+<p>Stock Patterns is a desktop scanning, research and backtesting app
+for Indian (NSE) and US equities. It runs locally: a Python server
+(<code>serve.py</code>, port 8080) and a single-page JavaScript
+dashboard. All data is end-of-day; there are no live feeds.</p>
+<hr />
+<h2 id="1-markets-and-universes">1. Markets and universes</h2>
+<ul>
+<li><strong>Markets:</strong> NSE Stocks, NSE ETFs, US Stocks, US ETFs.
+Each one is defined in Settings → Universe Config
+(<code>data/markets.json</code>).</li>
+<li><strong>Per-market settings:</strong> country, symbol list (universe
+CSV), benchmark, and the flags Show News, Show Sector Data, Show
+Fundamentals and Show in Scanners.</li>
+<li><strong>Benchmarks:</strong> saved in
+<code>data/benchmark.json</code>. The defaults are <code>^NSEI</code> /
+<code>^CRSLDX</code> for India and <code>^GSPC</code> for the US. The
+momentum universe uses <code>NIFTYMIDCAP150.NS</code>, falling back to
+<code>^NSEI</code>.</li>
+<li><strong>Point-in-time universes</strong> (survivorship-free, used
+for research and future backtest masks):
+<ul>
+<li>India: <code>data/universe/nse_pit.parquet</code>. Each day it holds
+the top 500 and top 150 stocks by median turnover over the prior 60
+sessions, built from NSE bhavcopy since 2010. ETFs are excluded.</li>
+<li>US: <code>data/universe/us_pit.parquet</code>. Built from S&amp;P
+500 membership history since 2000, including delisted names.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="2-candle-data">2. Candle data</h2>
+<ul>
+<li><strong>Format:</strong> one Parquet file per symbol, at
+<code>data/candles/india/&lt;SYMBOL&gt;.parquet</code> and
+<code>data/candles/us/&lt;SYMBOL&gt;.parquet</code>. CSV is read only as
+a fallback.</li>
+<li><strong>India: built from NSE bhavcopy</strong>, not Yahoo.
+<ul>
+<li>The first run builds full history from your bhavcopy archive
+(<code>sec_bhavdata_full</code> files since 2010, plus older
+<code>cm</code> bhav zips). The old candle folder is moved to
+<code>candles/india_backup_&lt;timestamp&gt;</code>.</li>
+<li>Each daily update downloads the latest bhavcopy from NSE and keeps
+it only when its date matches. New rows are appended.</li>
+<li><strong>Splits and bonuses</strong> are adjusted using NSE's
+<code>PREV_CLOSE</code> against the prior close, confirmed by NSE
+corporate-action records. Demergers are not adjusted yet.</li>
+<li><strong>Delisted and merged names</strong> keep their files, so old
+backtests still see them.</li>
+<li><strong>Index candles</strong> (<code>^NSEI</code>,
+<code>^CRSLDX</code>, <code>^NSEMDCP50</code>,
+<code>NIFTYMIDCAP150.NS</code>, <code>^CNXSC</code>,
+<code>^NSEBANK</code>) are appended from NSE's daily index file.</li>
+<li><strong>ETF exclusion:</strong> an ETF name pattern, NSE's ETF list
+and your own <code>exclude_symbols</code> in
+<code>data/config/bhav.json</code>.</li>
+<li><strong>Bhavcopy folder:</strong> set by
+<code>STOCKPATTERNS_BHAV_DIR</code>, then
+<code>data/config/bhav.json</code>, then
+<code>&lt;data&gt;/bhav_copy</code>. An optional
+<code>symbolchange.csv</code> there maps renamed symbols.</li>
+</ul></li>
+<li><strong>US: S&amp;P 500 history.</strong> About 1,181 current and
+past members since 2000, total-return adjusted. Files that ETag-check as
+unchanged are skipped.</li>
+<li><strong>Yahoo (yfinance)</strong> is used only for US ETFs and for
+benchmark indices that have no file yet.</li>
+<li><strong>Download Candle Data</strong> (Actions menu) sends each
+market to the right source automatically and shows a summary when it
+finishes.</li>
+</ul>
+<hr />
+<h2 id="3-markets-page">3. Markets page</h2>
+<p>Tabs (some appear only for markets with Show Sector Data or Show News
+turned on):</p>
+<table>
+<thead>
+<tr class="header">
+<th>Tab</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Market Breadth</strong></td>
+<td>Advancers and decliners, new 20-day and 52-week highs and lows, %
+above EMA 20/50/200, RSI over 70 and under 30. A per-stock table
+includes a live <strong>Scans</strong> column (Fresh Breakout
+membership, read fresh on each load).</td>
+</tr>
+<tr class="even">
+<td><strong>Gainers / Losers</strong></td>
+<td>Top movers for 1d, 5d, 1w, 1m, 3m, 6m and 12m.</td>
+</tr>
+<tr class="odd">
+<td><strong>Sector Performance</strong></td>
+<td>Equal-weighted sector returns for 1m/3m/6m/12m: RS vs benchmark,
+winners and losers, and a peer list per sector.</td>
+</tr>
+<tr class="even">
+<td><strong>Sector Movement</strong></td>
+<td>Month-over-month sector rank change, Δ Move and returns, coloured
+green and red.</td>
+</tr>
+<tr class="odd">
+<td><strong>Rotation Map</strong></td>
+<td>Sector rotation with the top stocks in each sector, for
+1m/3m/6m/12m.</td>
+</tr>
+<tr class="even">
+<td><strong>Sector Rotation (RRG)</strong></td>
+<td>Relative Rotation Graph built from sector price series against the
+benchmark: RS-Ratio (x) and RS-Momentum (y), Daily or Weekly, tail
+length 3/5/8/12. The sector list sits on the left with quadrant and RS
+Δ%. Hovering a row highlights its trail.</td>
+</tr>
+<tr class="odd">
+<td><strong>News</strong></td>
+<td>Google News headlines (India edition) by sector, industry or custom
+search, tagged RESULTS, POLICY or NEWS.</td>
+</tr>
+<tr class="even">
+<td><strong>Sentiment</strong></td>
+<td>FII/DII sentiment index (0–100) with a one-month history
+(India).</td>
+</tr>
+<tr class="odd">
+<td><strong>Fundamentals</strong></td>
+<td>Analysis (score, seven graded sections, peers, DCF) above the normalised fundamentals tables; list sortable by score.</td>
+</tr>
+<tr class="even">
+<td><strong>Insiders</strong></td>
+<td>NSE bulk, block and large deals, plus SEBI PIT insider disclosures
+(India).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-pattern-scanners">4. Pattern scanners</h2>
+<p>Six scans run every day for each market that has Show in Scanners
+turned on. Each scan has tunable criteria and a "minimum criteria"
+threshold.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Scan</th>
+<th>What it finds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>VCP</strong></td>
+<td>Volatility contraction: shrinking ATR, volume dry-up, tightening
+range, RS vs index, price above SMA 50.</td>
+</tr>
+<tr class="even">
+<td><strong>Blue Sky</strong></td>
+<td>At or near the all-time high with no overhead resistance.</td>
+</tr>
+<tr class="odd">
+<td><strong>Multi-Year Base</strong></td>
+<td>Multi-year range-bound base and a breakout above its
+resistance.</td>
+</tr>
+<tr class="even">
+<td><strong>IPO Base</strong></td>
+<td>A base after listing, with the close near its top.</td>
+</tr>
+<tr class="odd">
+<td><strong>Donchian Breakout</strong></td>
+<td>Close above the prior 20-bar high, with relative-volume support and
+an EMA 200 trend filter.</td>
+</tr>
+<tr class="even">
+<td><strong>Cycle-High Breakout</strong></td>
+<td>Monthly setup: an old cycle peak, a crash of 60% or more, a
+multi-year base under a lower-high ceiling, then a monthly close above
+that ceiling. Stages: Watch, Breakout, ATH test, ATH breakout.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Daily state tracking.</strong> Each (stock, scan) pair moves
+through <strong>Forming → Fresh Breakout → Played Out</strong>. Dates
+entered, broken out and played out are kept in
+<code>data/scanner/screen_state/&lt;market&gt;/</code>. Invalid rows are
+quarantined to <code>data/scanner/rejected/</code>.</p>
+<p><strong>Criteria tuning.</strong> A right-hand sidebar has a dial for
+each criterion. Rerun Scans, Restore Defaults and Save Criteria apply
+per market.</p>
+<hr />
+<h2 id="5-scanners-page">5. Scanners page</h2>
+<ul>
+<li>Filters by market, scan (All, VCP, Blue Sky, Multi-Year Base, IPO
+Base, Donchian, Cycle High) and status (Forming, Fresh Breakout, Played
+Out).</li>
+<li><strong>Stock list.</strong> The Status column hides when a single
+status is filtered, and the heading shows that status in bold colour.
+The list narrows when the research panel is docked.</li>
+<li><strong>Chart.</strong> SVG candlestick chart, Daily/Weekly/Monthly
+interval, timeframes Fit, 1W, 1M, 3M, 6M, YTD, 12M, 18M, 3Yr, 5Yr, Max.
+Cycle-High rows open on Monthly/Max with the stage in the chart
+header.</li>
+<li><strong>CSV export</strong> of the current list.</li>
+<li><strong>How the Scans Work</strong> (Actions menu) explains every
+scan, including Cycle-High.</li>
+</ul>
+<hr />
+<h2 id="6-stock-research-panel">6. Stock research panel</h2>
+<p>Opened from the <strong>i</strong> icon on any stock row. It docks as
+a third column, follows the selected row, and can be unpinned (×) and
+reopened.</p>
+<ul>
+<li><strong>Technical metrics:</strong> returns from 1 week to 12
+months, excess vs benchmark, volatility, max drawdown, beta, alpha,
+correlation, information ratio, EMA 20/50/200 and distance from each,
+RSI, ADX, ATR, % positive days, trend slope and R², relative volume,
+distance from the 52-week high, 20-day traded value and upper-circuit
+detection.</li>
+<li><strong>Report card</strong> (India, from Screener.in fundamentals):
+Performance, Valuation, Growth, Profitability, Entry point and Red
+flags. Each section is graded Good, OK or Weak, with reasons.</li>
+<li><strong>Delivery card</strong> (NSE): delivery quantity and delivery
+% over the last 60 sessions, split-adjusted, as bars coloured by signal:
+<strong>Strong</strong>, <strong>Normal</strong>, <strong>Churn</strong>
+(high volume, low delivery) or <strong>Distribution?</strong> (heavy
+delivery on a down day). A legend explains the colours.</li>
+<li>The panel's market follows the row it was opened from, and it shows
+a data-freshness indicator.</li>
+</ul>
+<hr />
+<h2 id="7-backtest">7. Backtest</h2>
+<p>Backtests one scan's entry signals as a portfolio over a date range
+on stored candles.</p>
+<p><strong>Settings</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Basics</td>
+<td>Scan, market, start and end date, initial capital</td>
+</tr>
+<tr class="even">
+<td>Entry</td>
+<td><strong>Next open</strong> (default) or signal-day close</td>
+</tr>
+<tr class="odd">
+<td>Stop</td>
+<td>% below entry, ATR multiple (entry − k × ATR14 on the signal day,
+default k = 2), or no stop</td>
+</tr>
+<tr class="even">
+<td>Position size</td>
+<td>Risk per trade as % of capital, a fixed amount, or none (equal
+weight)</td>
+</tr>
+<tr class="odd">
+<td>Trailing stop</td>
+<td>None, fixed % (its own value, default 10), or ATR Chandelier
+(default m = 3)</td>
+</tr>
+<tr class="even">
+<td>Exits</td>
+<td>Take-profit %, trend-break days (0 = off, default 20), <strong>max
+hold days</strong> (time exit at the close, 0 = off)</td>
+</tr>
+<tr class="odd">
+<td>Portfolio</td>
+<td>Max concurrent positions, capital per trade (empty = auto), rank by
+(relative strength, relative volume, or A–Z), re-entry cooldown, fixed
+or compounding size, split check</td>
+</tr>
+<tr class="even">
+<td>Costs</td>
+<td>Slippage %, charges, slippage in basis points</td>
+</tr>
+<tr class="odd">
+<td>Criteria</td>
+<td>Use the scan's saved criteria or edit them for this run</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Results:</strong> total return, PnL, win rate, max drawdown
+(amount, peak, dates, % of start), Sharpe, profit factor, expectancy,
+reward:risk, win and loss streaks, average days held, open positions, an
+equity curve, a daily PnL heatmap, a closed-trades list and an
+open-positions list.</p>
+<p><strong>Library:</strong> save a run by name, then reopen or delete
+it later. Runs are stored in <code>data/backtests/</code>.</p>
+<p>The engine has been rewritten and verified with a 4,992-case scenario
+suite and a numba-accelerated day loop.</p>
+<hr />
+<h2 id="8-momentum">8. Momentum</h2>
+<ul>
+<li>Define momentum scans by market, source (symbol list or watchlist),
+benchmark, Top N, exit rank, capital per trade, minimum quantity and
+sector tilt.</li>
+<li><strong>Composite score:</strong> 3M/6M/12M excess momentum,
+52-week-high proximity, volatility-adjusted momentum, trend quality,
+consistency and drawdown.</li>
+<li><strong>Trend gate:</strong> price above EMA 50 and EMA 200, and EMA
+50 above EMA 200. A liquidity floor applies, and ASM/GSM surveillance
+stocks are excluded.</li>
+<li><strong>Rebalance:</strong> hold while rank ≤ exit rank, sell above
+it, and fill back to Top N. Results go to
+<code>data/momentum/</code>.</li>
+</ul>
+<hr />
+<h2 id="9-portfolio">9. Portfolio</h2>
+<ul>
+<li>Multiple named portfolios, with holdings tagged by market.</li>
+<li><strong>Overview:</strong> totals, PnL, win rate, per-portfolio
+cards, performance by market, sector exposure, top winners and losers,
+largest positions, and health (average holding period, turnover, max
+drawdown, Sharpe).</li>
+<li><strong>Holdings:</strong> a sortable table, Add Holding, edit and
+delete, and CSV export.</li>
+<li><strong>Import Holdings from CSV:</strong> columns
+<code>Symbol, Buy Price, Quantity, Buy Date</code>, appended or
+replacing all. A sample CSV can be downloaded.</li>
+<li><strong>Exit Check:</strong> a per-portfolio toggle that flags
+holdings whose close is below the lowest low of the previous N days
+(default 20, range 2–250). It adds an Exit Check column and a summary
+card.</li>
+<li><strong>Closed Trades:</strong> a sortable history with exit reasons
+and CSV export.</li>
+<li>Current prices come from the latest stored candle and work for
+custom portfolio names. A holding with no candles shows "no data".</li>
+</ul>
+<hr />
+<h2 id="10-watchlist">10. Watchlist</h2>
+<ul>
+<li>Multiple named watchlists: create, rename, reorder and delete
+them.</li>
+<li>Add from any stock row with <strong>+Watch</strong>, or add in bulk.
+Symbols are validated against the universe.</li>
+<li><strong>Alerts</strong> when a watchlist stock enters Fresh
+Breakout, shown in a dismissable banner.</li>
+</ul>
+<hr />
+<h2 id="11-fundamentals">11. Fundamentals</h2>
+<ul>
+<li><strong>India:</strong> Screener.in scraper for the Nifty 500 (the
+bundled <code>screener_scraper.py</code>). Refresh options: older than
+7/30/90 days, or all.</li>
+<li><strong>US:</strong> yfinance fundamentals.</li>
+<li>Normalised to one schema, used by the report card and the
+Fundamentals tab.</li>
+<li><strong>Analysis</strong>
+(<code>src/scanners/fundamental_analysis.py</code>): Growth &amp; Trend,
+Profitability &amp; Capital Efficiency, Earnings Quality &amp; Cash
+Flow, Balance Sheet &amp; Solvency, Working Capital &amp; Asset
+Efficiency, Valuation &amp; Peers (own 5–10y bands, industry medians,
+DCF), Red Flags. Lender version for banks and NBFCs. Built after each
+fundamentals download into <code>analysis.json</code> per stock and
+<code>analysis_summary.csv</code> per market; rebuild without
+downloading via Rebuild analysis or
+<code>fundamental_analysis.py --market india|us</code>.</li>
+<li>Downloads run in the background, with per-job progress in the status
+bar.</li>
+</ul>
+<hr />
+<h2 id="12-settings">12. Settings</h2>
+<ul>
+<li><strong>Symbol Sources:</strong> download NSE index lists (Nifty 50
+through Total Market, ETFs) and US lists (S&amp;P 100/500), NSE sector
+symbols (<code>data/sectors/combined.csv</code>) and US industries.</li>
+<li><strong>Benchmark Config:</strong> add and remove benchmarks.</li>
+<li><strong>Universe Config:</strong> add and edit markets.</li>
+</ul>
+<hr />
+<h2 id="13-interface">13. Interface</h2>
+<ul>
+<li><strong>Themes:</strong> Light, Slate, Dark and Navy, chosen with
+the four swatches in the header.</li>
+<li><strong>Market status</strong> indicators for India and the US in
+the header.</li>
+<li><strong>Actions menu:</strong> Download Candle Data, Download
+Fundamental Data, Build Market Data, run scanner items, and How the
+Scans Work.</li>
+<li><strong>Data freshness</strong> badges and Parquet freshness
+ticks.</li>
+<li>Themed scrollbars, a CSRF token on every POST, and atomic file
+writes.</li>
+</ul>
+<hr />
+<h2 id="14-data-layout">14. Data layout</h2>
+<pre><code>&lt;DATA_DIR&gt;/
+├── candles/india/*.parquet, candles/us/*.parquet
+├── universe/nse_pit.parquet, us_pit.parquet, us_source/
+├── sectors/combined.csv, us_industries.csv
+├── symbols/*.csv
+├── market_data/        breadth, movers, sector_performance, sector_rrg, delivery, sentiment, insiders
+├── scanner/            screen_state/&lt;market&gt;/, groups, rejected
+├── backtests/          saved backtest runs
+├── momentum/           momentum results
+├── portfolio/          holdings, closed trades, exit_checks.json
+├── fundamentals/       per-market fundamentals
+├── config/bhav.json    bhavcopy folder, index_map, exclude_symbols
+├── markets.json, benchmark.json, holidays_in.json</code></pre>
+<p>No code reads or writes <code>data/results</code>.</p>
+<hr />
+<h2 id="15-known-limits">15. Known limits</h2>
+<ul>
+<li>Delivery data starts in late 2019; trade-to-trade (BE) stocks always
+show 100% delivery.</li>
+<li>Demergers are not adjusted in bhavcopy candles (for example HEGAM,
+September 2026).</li>
+<li>Backtests do not yet filter by point-in-time universe
+membership.</li>
+<li>The RRG uses an open z-score approximation of JdK RS-Ratio and
+RS-Momentum, so its values differ from StockCharts.</li>
+<li>On the breadth table, only the Scans column is live; other fields
+update when Build Market Data runs.</li>
+</ul>
+<p><em>For research and education. Not investment
+advice.</em></p></main></div></body></html>

@@ -1,0 +1,1 @@
+# Stock Patterns scanners package

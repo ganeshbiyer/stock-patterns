@@ -1,0 +1,6 @@
+{
+  "NSE Stocks": "nifty500.csv",
+  "NSE ETFs": "indian_etfs.csv",
+  "US Stocks": "sp500.csv",
+  "US ETFs": "us_etfs.csv"
+}

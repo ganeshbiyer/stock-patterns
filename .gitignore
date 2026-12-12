@@ -1,0 +1,44 @@
+# Git ignore for Stock Patterns Scanner
+
+# Directories
+.venv/
+/data/
+/work/
+__pycache__/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+
+# Python caches & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.ruff_cache/
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Scripts (not automating for now)
+scripts/
+backup_patterns.sh
+resume.sh
+
+# Logs
+*.log
+
+# Python
+*.pyc
+*.pyo
+.env
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+.data_dir

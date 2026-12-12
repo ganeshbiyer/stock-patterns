@@ -1,0 +1,40 @@
+Name,Description,Url,File_Name
+AUTO,Nifty Auto Index,https://www.niftyindices.com/IndexConstituent/ind_niftyautolist.csv,nifty_auto.csv
+BANK,Nifty Bank Index,https://www.niftyindices.com/IndexConstituent/ind_niftybanklist.csv,nifty_bank.csv
+CEMENT,Nifty Cement Index,https://www.niftyindices.com/IndexConstituent/ind_NiftyCement_list.csv,nifty_cement.csv
+CAPITAL_GOODS,Nifty Capital Goods,https://www.niftyindices.com/IndexConstituent/ind_niftyCapitalGoods_list.csv,nifty_capital_goods.csv
+CHEMICALS,Nifty Chemicals Index,https://www.niftyindices.com/IndexConstituent/ind_niftyChemicals_list.csv,nifty_chemicals.csv
+CONSTRUCTION,Nifty Construction,https://www.niftyindices.com/IndexConstituent/ind_niftyConstruction_list.csv,nifty_construction.csv
+CONSUMER_SERVICE,Nifty Consumer Services,https://www.niftyindices.com/IndexConstituent/ind_niftyConsumerServices_list.csv,nifty_consumer_service.csv
+FINANCIAL_SERVICE,Nifty Financial Services Index,https://www.niftyindices.com/IndexConstituent/ind_niftyfinancelist.csv,nifty_financial_service.csv
+FMCG,Nifty FMCG Index,https://www.niftyindices.com/IndexConstituent/ind_niftyfmcglist.csv,nifty_fmcg.csv
+HEALTHCARE,Nifty Healthcare Index,https://www.niftyindices.com/IndexConstituent/ind_niftyhealthcarelist.csv,nifty_healthcare.csv
+HOSPITALS,Nifty Hospitals,https://www.niftyindices.com/IndexConstituent/ind_niftyHospitals_list.csv,nifty_hostpitals.csv
+HOUSING_FINANCE,Nifty Housing Finance,https://www.niftyindices.com/IndexConstituent/ind_niftyHousingFinance_list.csv,nifty_housing_finance.csv
+INSURANCE,Nifty Insurance,https://www.niftyindices.com/IndexConstituent/ind_niftyInsurance_list.csv,nifty_insurance.csv
+IT,Nifty IT Index,https://www.niftyindices.com/IndexConstituent/ind_niftyitlist.csv,nifty_it.csv
+MEDIA,Nifty Media Index,https://www.niftyindices.com/IndexConstituent/ind_niftymedialist.csv,nifty_media.csv
+METAL,Nifty Metal Index,https://www.niftyindices.com/IndexConstituent/ind_niftymetallist.csv,nifty_metal.csv
+NBFC,Nifty NBFC,https://www.niftyindices.com/IndexConstituent/ind_niftyNBFC_list.csv,nifty_nbfc.csv
+PHARMA,Nifty Pharma Index,https://www.niftyindices.com/IndexConstituent/ind_niftypharmalist.csv,nifty_pharma.csv
+POWER,Nifty Power,https://www.niftyindices.com/IndexConstituent/ind_niftyPower_list.csv,nifty_power.csv
+PRIVATE_BANK,Nifty Private Bank Index,https://www.niftyindices.com/IndexConstituent/ind_nifty_privatebanklist.csv,nifty_private_bank.csv
+PSU_BANK,Nifty PSU Bank Index,https://www.niftyindices.com/IndexConstituent/ind_niftypsubanklist.csv,nifty_psu_bank.csv
+REALTY,Nifty Realty Index,https://www.niftyindices.com/IndexConstituent/ind_niftyrealtylist.csv,nifty_realty.csv
+RETAIL,Nifty Retail,https://www.niftyindices.com/IndexConstituent/ind_niftyRetail_list.csv,nifty_retail.csv
+TELECOMMUNICATION,Nifty Telecommunications,https://www.niftyindices.com/IndexConstituent/ind_niftyTelecommunications_list.csv,nifty_telecom.csv
+CONSUMER_DURABLES,Nifty Consumer Durables Index,https://www.niftyindices.com/IndexConstituent/ind_niftyconsumerdurableslist.csv,nifty_cons_durable.csv
+OIL_AND_GAS,Nifty Oil and Gas Index,https://www.niftyindices.com/IndexConstituent/ind_niftyoilgaslist.csv,nifty_oil_and_gas.csv
+NIFTY COMMODITIES,Nifty Commodities,https://www.niftyindices.com/IndexConstituent/ind_niftycommoditieslist.csv,nifty_commodities.csv
+NIFTY INDIA CONSUMPTION,Nifty India Consumption,https://www.niftyindices.com/IndexConstituent/ind_niftyconsumptionlist.csv,nifty_consumption.csv
+NIFTY CPSE,Nifty CPSE,https://www.niftyindices.com/IndexConstituent/ind_niftycpselist.csv,nifty_cpse.csv
+NIFTY ENERGY,Nifty Energy,https://www.niftyindices.com/IndexConstituent/ind_niftyenergylist.csv,nifty_energy.csv
+NIFTY INFRASTRUCTURE,Nifty Infrastructure,https://www.niftyindices.com/IndexConstituent/ind_niftyinfralist.csv,nifty_infra.csv
+NIFTY MNC,Nifty MNC,https://www.niftyindices.com/IndexConstituent/ind_niftymnclist.csv,nifty_mnc.csv
+NIFTY PSE,Nifty PSE,https://www.niftyindices.com/IndexConstituent/ind_niftypselist.csv,nifty_pse.csv
+NIFTY SERVICES SECTOR,Nifty Service Sector,https://www.niftyindices.com/IndexConstituent/ind_niftyservicelist.csv,nifty_service.csv
+NIFTY INDIA DIGITAL,Nifty India Digital,https://www.niftyindices.com/IndexConstituent/ind_niftyindiadigital_list.csv,nifty_india_digital.csv
+NIFTY INDIA DEFENCE,Nifty India Defence,https://www.niftyindices.com/IndexConstituent/ind_niftyindiadefence_list.csv,nifty_india_defence.csv
+NIFTY INDIA TOURISM,Nifty India Tourism,https://www.niftyindices.com/IndexConstituent/ind_niftyindiatourism_list.csv,nifty_india_tourism.csv
+NIFTY CAPITAL MARKETS,Nifty Capital Markets,https://www.niftyindices.com/IndexConstituent/ind_niftyCapitalMarkets_list.csv,nifty_capital_markets.csv
+NIFTY INDIA INTERNET,Nifty India Internet,https://www.niftyindices.com/IndexConstituent/ind_niftyIndiaInternet_list.csv,nifty_india_internet.csv

@@ -1,0 +1,44 @@
+{
+  "benchmarks": [
+    {
+      "ticker": "^CRSLDX",
+      "name": "Nifty 500",
+      "market": "NSE Stocks"
+    },
+    {
+      "ticker": "^NSEI",
+      "name": "Nifty 50",
+      "market": "NSE Stocks"
+    },
+    {
+      "ticker": "^NSEMDCP50",
+      "name": "Nifty Midcap 50",
+      "market": "NSE Stocks"
+    },
+    {
+      "ticker": "NIFTYMIDCAP150",
+      "name": "Nifty Midcap 150",
+      "market": "NSE Stocks"
+    },
+    {
+      "ticker": "^GSPC",
+      "name": "S&P 500",
+      "market": "US Stocks"
+    },
+    {
+      "ticker": "^DJI",
+      "name": "Dow Jones Industrial Average",
+      "market": "US Stocks"
+    },
+    {
+      "ticker": "^IXIC",
+      "name": "Nasdaq Composite",
+      "market": "US Stocks"
+    },
+    {
+      "ticker": "^RUT",
+      "name": "Russell 2000",
+      "market": "US Stocks"
+    }
+  ]
+}

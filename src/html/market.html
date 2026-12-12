@@ -1,0 +1,431 @@
+<div id="page-market" class="page" style="padding: 0 16px 16px 16px;">
+      <!-- Market selector + refresh -->
+      <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel-bg); display: flex; gap: 12px; align-items: center; flex-shrink: 0; flex-wrap: wrap;">
+        <div style="font-size: 0.95rem; color: var(--text); font-weight: 700;">Markets</div>
+        <div id="market-filter-tabs" style="display: flex; gap: 8px; align-items: center;"></div>
+        <div style="flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; justify-content: center;">
+          <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; flex-shrink: 0; white-space: nowrap;">Filter</div>
+          <input type="text" id="market-search" placeholder="Search a stock…" autocomplete="off" spellcheck="false"
+            oninput="updateMarketSearchClear()"
+            onfocus="showMarketSearchDropdown()"
+            onblur="setTimeout(hideMarketSearchDropdown, 200)"
+            onkeypress="if(event.key==='Enter'){setMarketSearch(this.value); return false;}"
+            style="min-width: 180px; max-width: 340px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--input-text); font-size: 0.875rem; font-weight: 400; flex-shrink: 0;">
+          <div id="market-search-dropdown" class="market-search-dropdown" style="display:none;"></div>
+          <button class="scan-btn" id="market-search-clear" onclick="clearMarketSearch()" style="padding: 8px 10px; font-size: 0.78rem; visibility: hidden;">×</button>
+        </div>
+        <button class="scan-btn" onclick="refreshMarketTab()" id="btn-market-refresh">Refresh</button>
+        <div id="download-status-banner" style="font-size: 0.72rem; padding: 6px 20px; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; border-radius: 4px; margin-bottom: 8px; display: none; flex-direction: column; gap: 4px;">
+          <div style="display: flex; align-items: center; gap: 8px;"><strong>⟳ Market data download</strong> <span id="download-status-text"></span></div>
+          <div style="display: flex; gap: 8px;">
+            <button class="scan-btn" onclick="refreshMarketTab()" style="font-size:0.72rem;padding:4px 12px;">Refresh Data</button>
+            <button class="scan-btn" onclick="hideDownloadBanner()" style="font-size:0.72rem;padding:4px 12px;background:var(--surface);">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div style="display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--panel-bg); flex-shrink: 0;">
+        <div class="market-tab active" id="tab-market-breadth" onclick="switchMarketTab('breadth')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="8"/><line x1="18" y1="20" x2="18" y2="4"/>
+          </svg>
+          Market Breadth
+        </div>
+        <div class="market-tab" id="tab-market-movers" onclick="switchMarketTab('movers')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <line x1="12" y1="4" x2="12" y2="20"/><polyline points="9 7 12 4 15 7"/><polyline points="9 17 12 20 15 17"/>
+          </svg>
+          Gainers / Losers
+        </div>
+        <div class="market-tab" id="tab-market-sector" onclick="switchMarketTab('sector')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <path d="M21.218 15.218A10 10 0 1 1 3.782 8.782"/><line x1="12" y1="7" x2="12" y2="12"/><line x1="12" y1="12" x2="9.782" y2="15.218"/>
+          </svg>
+          Sector Performance
+        </div>
+        <div class="market-tab" id="tab-market-sector-movement" onclick="switchMarketTab('sector-movement')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <line x1="13" y1="4" x2="13" y2="20"/><line x1="16" y1="7" x2="13" y2="4"/><line x1="16" y1="7" x2="10" y2="4"/><line x1="11" y1="4" x2="11" y2="20"/><line x1="8" y1="17" x2="11" y2="20"/><line x1="8" y1="17" x2="14" y2="20"/>
+          </svg>
+          Sector Movement
+        </div>
+        <div class="market-tab" id="tab-market-rotation" onclick="switchMarketTab('rotation')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          Rotation Map
+        </div>
+        <div class="market-tab" id="tab-market-rrg" onclick="switchMarketTab('rrg')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <circle cx="12" cy="12" r="10"/><polygon points="12 2 3 12 12 22 21 12"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+          </svg>
+          Sector Rotation (RRG)
+        </div>
+        <div class="market-tab" id="tab-market-news" onclick="switchMarketTab('news')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <rect x="8" y="2" width="12" height="20" rx="2" ry="2"/><line x1="2" y1="7" x2="22" y2="7"/><path d="M4.5 17H20v3H4.5z"/>
+          </svg>
+          News
+        </div>
+        <div class="market-tab" id="tab-market-sentiment" onclick="switchMarketTab('sentiment')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <circle cx="12" cy="12" r="10"/><path d="M8 15s1.5 2 4 2 4-2 4-2"/><line x1="9.5" y1="9.5" x2="10" y2="10"/><line x1="15" y1="9.5" x2="14.5" y2="10"/>
+          </svg>
+          Sentiment
+        </div>
+        <div class="market-tab" id="tab-market-fundamentals" onclick="switchMarketTab('fundamentals')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <polyline points="8 3 16 3 12 7 8 3"/><polyline points="8 21 16 21 12 17 8 21"/><line x1="12" y1="17" x2="12" y2="7"/><line x1="8" y1="21" x2="16" y2="3"/>
+          </svg>
+          Fundamentals
+        </div>
+        <div class="market-tab" id="tab-market-insiders" onclick="switchMarketTab('insiders')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;">
+            <path d="M12 2L15 18L6 18L9 2"/><polyline points="12 6 12 12 15 12"/><path d="M7 18L7 2L17 2L17 18"/>
+          </svg>
+          Insiders
+        </div>
+      </div>
+
+      <!-- Tab panels -->
+      <div id="market-panels-wrap" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+
+        <!-- ============ Breadth ============ -->
+        <div id="market-panel-breadth" class="market-tab-panel active">
+          <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
+            <div class="stat-card">
+              <div class="stat-label">Advancing</div>
+              <div class="stat-value" id="breadth-advancing">-</div>
+              <div class="stat-sub" id="breadth-pct-advancing"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Declining</div>
+              <div class="stat-value" id="breadth-declining">-</div>
+              <div class="stat-sub" id="breadth-pct-declining"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Unchanged</div>
+              <div class="stat-value" id="breadth-unchanged">-</div>
+              <div class="stat-sub" id="breadth-pct-unchanged"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">New Highs (20d)</div>
+              <div class="stat-value" id="breadth-newhigh-20">-</div>
+              <div class="stat-sub" id="breadth-pct-newhigh-20">New Lows: <span id="breadth-newlow-20">-</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">New Highs (52w)</div>
+              <div class="stat-value" id="breadth-newhigh-52">-</div>
+              <div class="stat-sub" id="breadth-pct-newhigh-52">New Lows: <span id="breadth-newlow-52">-</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Above EMA20</div>
+              <div class="stat-value" id="breadth-ema20">-</div>
+              <div class="stat-sub" id="breadth-pct-ema20"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Above EMA50</div>
+              <div class="stat-value" id="breadth-ema50">-</div>
+              <div class="stat-sub" id="breadth-pct-ema50"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Above EMA200</div>
+              <div class="stat-value" id="breadth-ema200">-</div>
+              <div class="stat-sub" id="breadth-pct-ema200"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">A/D Net</div>
+              <div class="stat-value" id="breadth-ad-net">-</div>
+              <div class="stat-sub" id="breadth-pct-ad-net">A/D Ratio: <span id="breadth-ad-ratio">-</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">RSI > 70</div>
+              <div class="stat-value" id="breadth-rsi-over-70">-</div>
+              <div class="stat-sub" id="breadth-pct-rsi-over-70"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">RSI < 30</div>
+              <div class="stat-value" id="breadth-rsi-under-30">-</div>
+              <div class="stat-sub" id="breadth-pct-rsi-under-30"></div>
+            </div>
+          </div>
+
+          <div id="breadth-detail-wrap" style="padding: 0 20px 20px 20px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 8px; flex-shrink: 0;">Per-symbol detail</div>
+            <div id="breadth-detail" style="font-size: 0.78rem; flex-shrink: 0;">
+              <div class="empty-state">Load breadth to see per-symbol detail.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Gainers / Losers ============ -->
+        <div id="market-panel-movers" class="market-tab-panel">
+          <div style="padding: 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; flex-shrink: 0;">Top Gainers / Losers — 1-day return</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; min-height: 0;">
+              <div style="border: 1px solid var(--border); border-radius: 10px; background: var(--surface); flex-direction: column; min-height: 0; display: flex;">
+                <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-light); background: var(--panel-bg); font-weight: 600; color: var(--text); font-size: 0.85rem;">Top Gainers</div>
+                <div id="movers-gainers" style="font-size: 0.78rem; padding: 12px 16px; overflow-y: auto; flex: 1;">
+                  <div class="empty-state">Load movers to see gainers.</div>
+                </div>
+              </div>
+              <div style="border: 1px solid var(--border); border-radius: 10px; background: var(--surface); flex-direction: column; min-height: 0; display: flex;">
+                <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-light); background: var(--panel-bg); font-weight: 600; color: var(--text); font-size: 0.85rem;">Top Losers</div>
+                <div id="movers-losers" style="font-size: 0.78rem; padding: 12px 16px; overflow-y: auto; flex: 1;">
+                  <div class="empty-state">Load movers to see losers.</div>
+                </div>
+              </div>
+              <div style="border: 1px solid var(--border); border-radius: 10px; background: var(--surface); flex-direction: column; min-height: 0; display: flex;">
+                <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-light); background: var(--panel-bg); font-weight: 600; color: var(--text); font-size: 0.85rem;">Full Ranking</div>
+                <div id="movers-ranking" style="font-size: 0.78rem; padding: 12px 16px; overflow-y: auto; flex: 1;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Sector Performance ============ -->
+        <div id="market-panel-sector" class="market-tab-panel">
+          <div style="padding: 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; flex-shrink: 0;" id="sector-panel-title">Sector performance — equal-weighted constituent returns across periods (click a column to sort)</div>
+            <div id="sector-table" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem;">
+              <div class="empty-state">Load sector performance to see rankings.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Sector Movement ============ -->
+        <div id="market-panel-sector-movement" class="market-tab-panel">
+          <div style="padding: 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; flex-shrink: 0;" id="sector-movement-panel-title">Sector Movement — month-over-month change in sector returns &amp; rank (Indian Stocks)</div>
+            <div style="font-size: 0.68rem; color: var(--muted); margin-bottom: 12px; flex-shrink: 0;">Shows how each sector's return &amp; rank changed from the previous build. Positive Δ = improving, Negative Δ = deteriorating.</div>
+            <div style="padding: 8px 20px; border-bottom: 1px solid var(--border-light); background: var(--surface); font-size: 0.7rem; color: var(--muted); display: flex; gap: 24px; flex-wrap: wrap;">
+              <div><strong>Latest:</strong> <span id="sm-latest-date">—</span></div>
+              <div><strong>Previous:</strong> <span id="sm-previous-date">—</span></div>
+            </div>
+            <div id="sm-table-wrap" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem;">
+              <div class="empty-state">Load sector movement to see rankings.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ RRG Chart ============ -->
+        <div id="market-panel-rrg" class="market-tab-panel">
+          <div style="padding: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel-bg); display: flex; gap: 12px; align-items: center; flex-shrink: 0; flex-wrap: wrap;">
+              <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;" id="rrg-panel-title">RRG — Relative Rotation Chart (Indian Stocks)</div>
+              <div class="rrg-controls" style="margin-left:auto; display:flex; gap:10px; align-items:center;">
+                <div class="rrg-seg">
+                  <button id="rrg-tf-daily" class="rrg-seg-btn" onclick="setRRGTimeframe('daily')">Daily</button>
+                  <button id="rrg-tf-weekly" class="rrg-seg-btn active" onclick="setRRGTimeframe('weekly')">Weekly</button>
+                </div>
+                <label class="rrg-tail-label">Tail
+                  <select id="rrg-tail" onchange="setRRGTail(this.value)">
+                    <option value="3">3</option><option value="5" selected>5</option><option value="8">8</option><option value="12">12</option>
+                  </select>
+                </label>
+                <span id="rrg-asof" style="font-size:0.68rem; color:var(--muted);"></span>
+              </div>
+            </div>
+
+            <div style="flex: 1; min-height: 0; display: flex; overflow: hidden;">
+              <!-- Sector selector panel (left) -->
+              <div id="rrg-sector-panel" style="width: 320px; min-width: 320px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;">
+                <div style="padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel-bg); flex-shrink: 0;">
+                  <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 8px;">Select Sectors</div>
+                  <label style="display:flex; align-items:center; gap: 6px; cursor:pointer; font-size: 0.72rem; color: var(--text); font-weight: 600;">
+                    <input type="checkbox" id="rrg-select-all" style="accent-color: var(--accent);" onclick="toggleRRGSelectAll()">
+                    <span>Select All</span>
+                  </label>
+                  <div style="font-size: 0.65rem; color: var(--muted); margin-top: 4px;"><span id="rrg-selected-count">0</span> selected</div>
+                </div>
+
+                <!-- Sortable column headers -->
+                <div style="padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--panel-bg); flex-shrink: 0; display:flex; gap: 8px; align-items:center; font-size: 0.68rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700;">
+                  <span style="flex:1; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="toggleRRGSort('sector')">Sector<span id="rrg-sort-icon-sector"></span></span>
+                  <span style="cursor:pointer; display:flex; align-items:center; gap:4px; min-width:84px;" onclick="toggleRRGSort('quadrant')">Quadrant<span id="rrg-sort-icon-quadrant"></span></span>
+                  <span style="cursor:pointer; display:flex; align-items:center; gap:4px; justify-content:flex-end; min-width:64px;" title="Sector vs benchmark over the tail" onclick="toggleRRGSort('delta')">RS Δ%<span id="rrg-sort-icon-delta"></span></span>
+                </div>
+
+                <div id="rrg-sector-list" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.72rem;">
+                  <div class="empty-state" style="padding: 16px;">Loading sectors…</div>
+                </div>
+              </div>
+
+              <!-- Chart area (right) -->
+              <div id="rrg-chart-wrap" style="flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--surface);">
+                <svg id="rrg-svg" style="width:100%; height:100%; display:block;"></svg>
+                <div id="rrg-tooltip" class="rrg-tooltip" style="display:none;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Rotation Map ============ -->
+        <div id="market-panel-rotation" class="market-tab-panel">
+          <div style="padding: 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; flex-shrink: 0;">Rotation Map — sector leadership &amp; top stocks by period</div>
+            <div style="font-size: 0.68rem; color: var(--muted); margin-bottom: 12px; flex-shrink: 0;">Shows current sector returns ranked, plus the top-performing stocks within each sector. Sector rotation = capital flowing between sectors.</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; flex-shrink: 0;">
+              <div class="filter-btn active" id="rotation-period-1m" onclick="setRotationPeriod('1m')">1M</div>
+              <div class="filter-btn" id="rotation-period-3m" onclick="setRotationPeriod('3m')">3M</div>
+              <div class="filter-btn" id="rotation-period-6m" onclick="setRotationPeriod('6m')">6M</div>
+              <div class="filter-btn" id="rotation-period-12m" onclick="setRotationPeriod('12m')">12M</div>
+            </div>
+            <div id="rotation-table" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem;">
+              <div class="empty-state">Load rotation map to see sector leadership.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ News ============ -->
+        <div id="market-panel-news" class="market-tab-panel">
+          <div style="padding: 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; flex-shrink: 0;" id="news-title">Sector &amp; Stock News (India)</div>
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom: 12px; flex-shrink: 0;">
+              <div style="font-size: 0.72rem; color: var(--muted-dark);">Sector</div>
+              <select id="news-sector" style="padding: 4px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font-size: 0.78rem;">
+                <option value="Nifty 50">Market (Nifty 50)</option>
+                <option value="Bank">Bank</option>
+                <option value="IT">IT</option>
+                <option value="Pharma">Pharma</option>
+                <option value="Auto">Auto</option>
+                <option value="Infra">Infra</option>
+                <option value="Energy">Energy</option>
+                <option value="FMCG">FMCG</option>
+                <option value="Metal">Metal</option>
+                <option value="Realty">Realty</option>
+                <option value="Defence">Defence</option>
+                <option value="Chemicals">Chemicals</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Media">Media</option>
+                <option value="Cement">Cement</option>
+                <option value="Railways">Railways</option>
+                <option value="Tourism">Tourism</option>
+                <option value="PSU Bank">PSU Bank</option>
+                <option value="Fin Services">Fin Services</option>
+                <option value="Cap Markets">Cap Markets</option>
+                <option value="Cons Durables">Cons Durables</option>
+              </select>
+              <select id="news-industry" style="padding: 4px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font-size: 0.78rem; display:none;">
+                <option value="">US Industry</option>
+              </select>
+              <button class="scan-btn" onclick="loadNews()" style="padding: 4px 12px; font-size: 0.78rem;">Load</button>
+              <input type="text" id="news-custom" placeholder="Or search a stock / custom query…" style="flex:1; padding: 4px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font-size: 0.78rem;">
+              <button class="scan-btn" onclick="loadCustomNews()" style="padding: 4px 12px; font-size: 0.78rem;">Go</button>
+            </div>
+            <div id="news-wrap" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem;">
+              <div class="empty-state">Select a sector or industry and click Load to see headlines.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Sentiment ============ -->
+        <div id="market-panel-sentiment" class="market-tab-panel">
+          <div style="padding: 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 16px; flex-shrink: 0;" id="sentiment-title">FII / DII Sentiment Index (NSE)</div>
+            <div id="sentiment-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; flex-shrink: 0;">
+              <div class="stat-card">
+                <div class="stat-label">FII Net</div>
+                <div class="stat-value" id="sentiment-fii-net">-</div>
+                <div class="stat-sub" id="sentiment-fii-detail"></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">DII Net</div>
+                <div class="stat-value" id="sentiment-dii-net">-</div>
+                <div class="stat-sub" id="sentiment-dii-detail"></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Combined Net</div>
+                <div class="stat-value" id="sentiment-combined-net">-</div>
+                <div class="stat-sub" id="sentiment-combined-detail"></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Sentiment Score</div>
+                <div class="stat-value" id="sentiment-score">-</div>
+                <div class="stat-sub" id="sentiment-label">-</div>
+              </div>
+            </div>
+            <div id="sentiment-wrap" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem; display: flex; flex-direction: column;">
+              <div id="sentiment-detail" style="font-size:0.7rem;color:var(--muted-dark);margin-top:12px;flex-shrink:0;">
+                <div class="empty-state">Click Load to fetch FII/DII sentiment data.</div>
+              </div>
+              <div id="sentiment-history" style="flex-shrink:0;margin-top:16px;border-top:1px solid var(--border-dark);padding-top:10px;display:flex;flex-direction:column;">
+                <div style="font-size:0.72rem;color:var(--muted-dark);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px;">Past Month — FII/DII Movement</div>
+                <div style="overflow-x:auto;">
+                  <table class="sp-table">
+                    <thead>
+                      <tr style="background:var(--panel-bg);">
+                        <th class="text-left">Date</th>
+                        <th class="text-right">FII Net</th>
+                        <th class="text-right">DII Net</th>
+                        <th class="text-right">Combined Net</th>
+                        <th class="text-right">Score</th>
+                        <th class="text-left">Label</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sentiment-history-body"></tbody>
+                  </table>
+                </div>
+                <div id="sentiment-history-empty" class="empty-state" style="padding:8px 0;">No history yet. Run the sentiment scan to begin storing daily readings.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Insiders ============ -->
+        <div id="market-panel-insiders" class="market-tab-panel">
+          <div style="padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+            <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel-bg); flex-shrink: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; flex-shrink: 0;" id="insiders-title">NSE Insider Deals</div>
+              <div id="insiders-deals-subtabs" style="display: flex; gap: 4px; margin-left: 16px; flex-shrink: 0;">
+                <div class="deals-subtab active" id="deals-subtab-bulk" onclick="setDealsSubtab('bulk')">Bulk Deals</div>
+                <div class="deals-subtab" id="deals-subtab-block" onclick="setDealsSubtab('block')">Block Deals</div>
+                <div class="deals-subtab" id="deals-subtab-large" onclick="setDealsSubtab('large')">Large Deals</div>
+              </div>
+            </div>
+            <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; font-size: 0.78rem; display: flex; flex-direction: column;">
+              <div id="insiders-deals-wrap" style="flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;">
+                <div id="insiders-deals-detail" style="font-size:0.7rem;color:var(--muted-dark);margin-top:12px;min-height:0;">
+                  <div class="empty-state">Click Refresh to fetch NSE bulk/block deals.</div>
+                </div>
+              </div>
+              <div id="insiders-pit-wrap" style="flex-shrink:0;margin-top:16px;border-top:1px solid var(--border-dark);padding-top:10px;display:flex;flex-direction:column;">
+                <div style="font-size:0.72rem;color:var(--muted-dark);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px;flex-shrink:0;">SEBI PIT Insider Disclosures</div>
+                <div id="insiders-pit-detail" style="font-size:0.7rem;color:var(--muted-dark);margin-top:8px;flex-shrink:0;">
+                  <div class="empty-state">PIT data is per-symbol. Use the Markets search above to filter by symbol.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+<!-- ============ Fundamentals ============ -->
+<div id="market-panel-fundamentals" class="market-tab-panel">
+  <div style="padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+    <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--panel-bg); flex-shrink: 0; display: flex; align-items: center; gap: 12px;">
+      <div style="font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;" id="fundamentals-panel-title">Fundamentals</div>
+      <div style="font-size: 0.68rem; color: var(--muted); margin-left: auto;" id="fundamentals-subtitle">Company fundamentals</div>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex; overflow: hidden;">
+      <!-- Left: Symbol list -->
+      <div id="fundamentals-list-wrap" style="width: 460px; min-width: 320px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;">
+        <div id="fundamentals-list-head" style="padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--panel-bg); flex-shrink: 0; font-size: 0.72rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; display: flex; align-items: center; gap: 8px;"><span>Symbols</span></div>
+        <div id="fundamentals-list" style="flex: 1; min-height: 0; overflow-y: auto; font-size: 0.78rem;">
+          <div class="empty-state" style="padding: 24px 16px;">Loading symbols…</div>
+        </div>
+      </div>
+
+      <!-- Right: Fundamentals detail -->
+      <div id="fundamentals-detail-wrap" style="flex: 1; min-height: 0; overflow-y: auto; background: var(--surface);">
+        <div id="fundamentals-detail" style="padding: 20px; min-height: 0; font-size: 0.78rem;">
+          <div class="empty-state" style="padding: 40px 20px; text-align: center;">Select a symbol to view fundamentals.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+      </div>
+</div>

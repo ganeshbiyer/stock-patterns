@@ -1,0 +1,358 @@
+<div id="page-portfolio" class="page" style="padding: 0 16px 16px 16px;">
+  <div class="pf-scroll" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto;">
+
+    <!-- Portfolio Tab Bar -->
+    <div class="portfolio-tab-bar" role="tablist" aria-label="Portfolio views" style="display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px;">
+      <button class="portfolio-tab active" role="tab" aria-selected="true" aria-controls="tab-portfolio-overview" id="tab-btn-portfolio-overview" onclick="showPortfolioTab('overview')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+        Overview
+      </button>
+      <button class="portfolio-tab" role="tab" aria-selected="false" aria-controls="tab-portfolio-holdings" id="tab-btn-portfolio-holdings" onclick="showPortfolioTab('holdings')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><polyline points="4 17 10 11 16 17 22 11"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+        Holdings
+      </button>
+      <button class="portfolio-tab" role="tab" aria-selected="false" aria-controls="tab-portfolio-closed" id="tab-btn-portfolio-closed" onclick="showPortfolioTab('closed')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><path d="M9 18V6l12-6v12"/><path d="M22 4v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4"/></svg>
+        Closed Trades
+      </button>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <div class="portfolio-tab-panel" id="tab-portfolio-overview" role="tabpanel" aria-labelledby="tab-btn-portfolio-overview" style="display: flex; flex-direction: column; gap: 24px;">
+
+      <!-- Global Summary Cards -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+        <div class="portfolio-summary-card">
+          <div class="portfolio-summary-label">Total Invested</div>
+          <div class="portfolio-summary-value" id="pf-total-invested">-</div>
+        </div>
+        <div class="portfolio-summary-card">
+          <div class="portfolio-summary-label">Current Value</div>
+          <div class="portfolio-summary-value" id="pf-total-current">-</div>
+        </div>
+        <div class="portfolio-summary-card">
+          <div class="portfolio-summary-label">Total PnL</div>
+          <div class="portfolio-summary-value" id="pf-total-pnl">-</div>
+        </div>
+        <div class="portfolio-summary-card">
+          <div class="portfolio-summary-label">PnL %</div>
+          <div class="portfolio-summary-value" id="pf-total-pnl-pct">-</div>
+        </div>
+        <div class="portfolio-summary-card">
+          <div class="portfolio-summary-label">Win Rate</div>
+          <div class="portfolio-summary-value" id="pf-win-rate">-</div>
+        </div>
+        <div class="portfolio-summary-card">
+          <div class="portfolio-summary-label">Total Stocks</div>
+          <div class="portfolio-summary-value" id="pf-total-stocks">-</div>
+        </div>
+      </div>
+
+      <!-- Per-Portfolio Summary Cards -->
+      <div style="margin-top: 24px;">
+        <h3 class="portfolio-section-title">Portfolio Summary</h3>
+        <div id="pf-per-portfolio-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
+          <!-- populated by JS: one card group per portfolio -->
+        </div>
+      </div>
+
+      <!-- Performance by Market -->
+      <div class="portfolio-section">
+        <div class="portfolio-section-header">
+          <h3 class="portfolio-section-title">Performance by Market</h3>
+        </div>
+        <div class="portfolio-table-wrapper">
+          <table class="sp-table portfolio-market-table">
+            <thead>
+              <tr style="background: var(--panel-bg);">
+                <th class="text-left">Market</th>
+                <th class="text-right">Invested</th>
+                <th class="text-right">Current</th>
+                <th class="text-right">PnL</th>
+                <th class="text-right">PnL %</th>
+                <th class="text-center">Stocks</th>
+                <th class="text-center">Win %</th>
+              </tr>
+            </thead>
+            <tbody id="pf-market-performance">
+              <!-- populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sector Exposure + Top Movers -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+        <!-- Sector Exposure -->
+        <div class="portfolio-section">
+          <div class="portfolio-section-header">
+            <h3 class="portfolio-section-title">Sector Exposure</h3>
+          </div>
+          <div id="pf-sector-exposure" style="display: flex; flex-wrap: wrap; gap: 8px; min-height: 60px; overflow-x: auto; padding-bottom: 4px;">
+            <!-- populated by JS -->
+          </div>
+          <div style="margin-top: 16px; display: flex; gap: 24px; flex-wrap: wrap;">
+            <div class="portfolio-mini-list">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 8px;">Top 5 Winners</div>
+              <div id="pf-top-winners" style="display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;">-</div>
+            </div>
+            <div class="portfolio-mini-list">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 8px;">Top 5 Losers</div>
+              <div id="pf-top-losers" style="display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;">-</div>
+            </div>
+            <div class="portfolio-mini-list">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 8px;">Largest Positions</div>
+              <div id="pf-largest-positions" style="display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem;">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions / Portfolio Health -->
+        <div class="portfolio-section">
+          <div class="portfolio-section-header">
+            <h3 class="portfolio-section-title">Portfolio Health</h3>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+            <div class="portfolio-health-item">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 4px;">Avg Holding Period</div>
+              <div class="portfolio-health-value" id="pf-avg-holding-days">-</div>
+            </div>
+            <div class="portfolio-health-item">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 4px;">Turnover (Ann.)</div>
+              <div class="portfolio-health-value" id="pf-turnover">-</div>
+            </div>
+            <div class="portfolio-health-item">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 4px;">Max Drawdown</div>
+              <div class="portfolio-health-value" id="pf-max-dd">-</div>
+            </div>
+            <div class="portfolio-health-item">
+              <div style="font-size: 0.7rem; color: var(--muted-dark); text-transform: uppercase; margin-bottom: 4px;">Sharpe (approx)</div>
+              <div class="portfolio-health-value" id="pf-sharpe">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TAB 2: HOLDINGS -->
+    <div class="portfolio-tab-panel" id="tab-portfolio-holdings" role="tabpanel" aria-labelledby="tab-btn-portfolio-holdings" style="display: none; flex-direction: column; gap: 16px;">
+
+      <!-- Toolbar -->
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button class="scan-btn" id="btn-add-portfolio" onclick="openCreatePortfolioDialog()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              New Portfolio
+            </button>
+            <button class="scan-btn" id="btn-add-holding" onclick="openAddHoldingDialog()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Holding
+            </button>
+            <button class="scan-btn" id="btn-import-holdings" onclick="openImportHoldingsDialog()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import CSV
+            </button>
+            <button class="scan-btn" id="btn-export-holdings" onclick="exportHoldingsCSV()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <span style="font-size: 0.75rem; color: var(--muted-dark);">Portfolio:</span>
+            <select id="pf-market-filter" class="settings-select" onchange="applyHoldingsFilter()" style="width: auto; min-width: 180px;">
+              <option value="all">All Markets</option>
+              <!-- populated from Universe Config (marketsLists) -->
+            </select>
+            <label id="pf-exit-check-wrap" title="Flag a holding when its close is below the lowest low of the previous N sessions (same rule as the backtest's Trend Break). Exit next day." style="display:none;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted-dark);margin-left:8px;cursor:pointer;">
+              <input type="checkbox" id="pf-exit-check-on" onchange="saveExitCheck()">
+              Exit on
+              <input type="number" id="pf-exit-check-n" min="2" max="250" value="20" onchange="saveExitCheck()" class="settings-select" style="width:56px;padding:2px 4px;">
+              -day low
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Portfolio Summary (shown when a portfolio is selected) -->
+      <div id="pf-holdings-summary" style="margin-top: 16px; display: none;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;" class="pf-summary-grid"></div>
+      </div>
+
+      <!-- Unified Holdings Table -->
+      <div class="portfolio-table-wrapper">
+        <table class="sp-table portfolio-holdings-table">
+          <thead>
+            <tr style="background: var(--panel-bg);">
+              <th class="text-left sortable" style="width: 120px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('symbol')">Symbol <span id="pf-sort-symbol"></span></th>
+              <th class="text-left sortable" style="width: 200px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('name')">Name <span id="pf-sort-name"></span></th>
+              <th class="text-right sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('buy_price')">Buy Price <span id="pf-sort-buy_price"></span></th>
+              <th class="text-left sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('buy_date')">Buy Date <span id="pf-sort-buy_date"></span></th>
+              <th class="text-right sortable" style="width: 80px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('quantity')">Qty <span id="pf-sort-quantity"></span></th>
+              <th class="text-right sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('current_price')">Current <span id="pf-sort-current_price"></span></th>
+              <th class="text-right sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('pnl')">PnL <span id="pf-sort-pnl"></span></th>
+              <th class="text-right sortable" style="width: 90px;cursor:pointer;user-select:none;" onclick="sortHoldingsTable('pnl_pct')">PnL % <span id="pf-sort-pnl_pct"></span></th>
+              <th class="text-right" style="width: 130px;" title="N-day-low exit check, for portfolios where it is switched on">Exit Check</th>
+              <th class="text-center" style="width: 60px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="pf-holdings-body">
+            <!-- populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div id="pf-holdings-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">No holdings in selected market</div>
+
+    </div>
+
+    <!-- TAB 3: CLOSED TRADES -->
+    <div class="portfolio-tab-panel" id="tab-portfolio-closed" role="tabpanel" aria-labelledby="tab-btn-portfolio-closed" style="display: none; flex-direction: column; gap: 16px;">
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+        <div>
+          <button class="scan-btn" id="btn-export-closed" onclick="exportClosedTradesCSV()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="portfolio-table-wrapper">
+        <table class="sp-table portfolio-closed-table">
+          <thead>
+            <tr style="background: var(--panel-bg);">
+              <th class="text-left sortable" style="width: 120px;cursor:pointer;user-select:none;" onclick="sortClosedTable('symbol')">Symbol <span id="pf-sortc-symbol"></span></th>
+              <th class="text-left sortable" style="width: 200px;cursor:pointer;user-select:none;" onclick="sortClosedTable('name')">Name <span id="pf-sortc-name"></span></th>
+              <th class="text-left sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortClosedTable('buy_date')">Buy Date <span id="pf-sortc-buy_date"></span></th>
+              <th class="text-left sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortClosedTable('sell_date')">Sell Date <span id="pf-sortc-sell_date"></span></th>
+              <th class="text-right sortable" style="width: 90px;cursor:pointer;user-select:none;" onclick="sortClosedTable('held_days')">Held (days) <span id="pf-sortc-held_days"></span></th>
+              <th class="text-right sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortClosedTable('buy_price')">Buy Price <span id="pf-sortc-buy_price"></span></th>
+              <th class="text-right sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortClosedTable('sell_price')">Sell Price <span id="pf-sortc-sell_price"></span></th>
+              <th class="text-right sortable" style="width: 100px;cursor:pointer;user-select:none;" onclick="sortClosedTable('pnl')">PnL <span id="pf-sortc-pnl"></span></th>
+              <th class="text-right sortable" style="width: 90px;cursor:pointer;user-select:none;" onclick="sortClosedTable('pnl_pct')">PnL % <span id="pf-sortc-pnl_pct"></span></th>
+              <th class="text-left" style="width: 140px;">Exit Reason</th>
+            </tr>
+          </thead>
+          <tbody id="pf-closed-body">
+            <!-- populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div id="pf-closed-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">No closed trades</div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- Add Holding Modal -->
+<div class="modal-overlay" id="addHoldingModal" style="display: none;">
+  <div class="modal" style="max-width: 520px;">
+    <div class="modal-header">
+      <div class="modal-title">Add Holding</div>
+      <button class="modal-close" onclick="closeAddHoldingDialog()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div id="add-holding-portfolio-group">
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Portfolio</label>
+          <select id="add-holding-portfolio" class="settings-select" style="width:100%;">
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Symbol</label>
+          <input type="text" id="add-holding-symbol" class="settings-select" style="width:100%;" placeholder="e.g. RELIANCE or AAPL" autocomplete="off" spellcheck="false" oninput="this.value=this.value.toUpperCase();fetchSymbolSuggestions('add-holding-symbol', 'add-holding-symbol-suggestions');" onblur="setTimeout(hideSuggestions, 150);">
+          <div id="add-holding-symbol-suggestions" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:1000;width:100%;max-height:240px;overflow-y:auto;margin-top:2px;"></div>
+          <div id="add-holding-symbol-hint" style="font-size:0.68rem;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Buy Price</label>
+          <input type="number" id="add-holding-buy-price" class="settings-select" style="width:100%;" step="any" min="0" placeholder="0">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Buy Date</label>
+          <input type="date" id="add-holding-buy-date" class="settings-select" style="width:100%;">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Quantity</label>
+          <input type="number" id="add-holding-qty" class="settings-select" style="width:100%;" step="any" min="0" placeholder="0">
+        </div>
+        <div style="font-size: 0.75rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border-light);">
+          Current price will be fetched automatically after saving.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddHoldingDialog()">Cancel</button>
+      <button class="scan-btn" onclick="saveNewHolding()" style="background: var(--accent); border-color: var(--accent); color: white;">Add Holding</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Holdings CSV Modal -->
+<div class="modal-overlay" id="importHoldingsModal" style="display: none;">
+  <div class="modal" style="max-width: 560px;">
+    <div class="modal-header">
+      <div class="modal-title">Import Holdings from CSV</div>
+      <button class="modal-close" onclick="closeImportHoldingsDialog()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Portfolio</label>
+          <select id="import-holdings-portfolio" class="settings-select" style="width:100%;"></select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">CSV file</label>
+          <input type="file" id="import-holdings-file" accept=".csv,text/csv" class="settings-select" style="width:100%;">
+        </div>
+        <div style="display:flex;gap:18px;font-size:0.8rem;">
+          <label style="cursor:pointer;"><input type="radio" name="import-holdings-mode" value="add" checked> Add to existing</label>
+          <label style="cursor:pointer;"><input type="radio" name="import-holdings-mode" value="replace"> Replace all holdings</label>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border-light); line-height:1.5;">
+          Columns: <b>Symbol, Buy Price, Quantity, Buy Date</b> (YYYY-MM-DD; blank = today). Symbols without .NS.
+          Exact duplicate rows are skipped when adding.
+          <a href="#" onclick="downloadHoldingsSampleCSV();return false;" style="color:var(--accent);">Download sample CSV</a>
+        </div>
+        <div id="import-holdings-result" style="display:none;font-size:0.78rem;max-height:160px;overflow:auto;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeImportHoldingsDialog()">Close</button>
+      <button class="scan-btn" id="import-holdings-btn" onclick="submitImportHoldings()" style="background: var(--accent); border-color: var(--accent); color: white;">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Portfolio Modal -->
+<div class="modal-overlay" id="createPortfolioModal" style="display: none;">
+  <div class="modal" style="max-width: 480px;">
+    <div class="modal-header">
+      <div class="modal-title">New Portfolio</div>
+      <button class="modal-close" onclick="closeCreatePortfolioDialog()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Portfolio Name</label>
+          <input type="text" id="create-portfolio-name" class="settings-select" style="width:100%;" placeholder="e.g. My Growth Portfolio" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Description (optional)</label>
+          <textarea id="create-portfolio-desc" class="settings-select" style="width:100%; min-height: 80px; resize: vertical;" placeholder="Notes about this portfolio..." spellcheck="false"></textarea>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border-light);">
+          Creates an empty portfolio. Add holdings later using "Add Holding" button.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCreatePortfolioDialog()">Cancel</button>
+      <button class="scan-btn" onclick="saveNewPortfolio()" style="background: var(--accent); border-color: var(--accent); color: white;">Create Portfolio</button>
+    </div>
+  </div>
+</div>

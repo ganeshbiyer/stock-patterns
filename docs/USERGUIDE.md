@@ -1,0 +1,223 @@
+# Stock Patterns — User Guide
+
+*Updated 11 December 2026.*
+
+This guide covers how to install the app, load data, use each page, and run your daily routine. For the full list of what the app can do, see **FEATURES.md**.
+
+---
+
+## 1. Start the app
+
+```bash
+cd ~/stock-patterns
+./run.sh                 # or: .venv/bin/python serve.py 8081
+```
+
+Open **http://localhost:8081** in your browser.
+
+- **Data folder.** On first launch the Setup page opens with `<app folder>/data` as the data folder; change it there if you want the data elsewhere. The choice is saved in `<app folder>/.data_dir`, so each copy of the app keeps its own data. To override it, set `STOCKPATTERNS_DATA_DIR`.
+- **Installing packages.** Use `.venv/bin/python -m pip install …`. The venv's `pip` script points at an old path, so don't call it directly.
+- **After updating Python files** (anything under `src/` or `serve.py`), stop and restart `serve.py`.
+- **After updating `dashboard.js` or `dashboard.css`**, hard refresh the browser (Ctrl+Shift+R).
+
+---
+
+## 2. First-time setup (one time)
+
+Do these in order.
+
+1. **Settings → Symbol Sources**
+   - Download NSE Index Symbol Lists. This gives you Nifty 500, Midcap 150, ETFs and more.
+   - Download US Index Symbol Lists (S&P 500).
+   - Download NSE Sector Symbols. This creates `sectors/combined.csv`, which the sector tabs and RRG need.
+   - Download US Sector Symbols, if you use US markets.
+2. **Settings → Universe Config.** Check each market's universe CSV and benchmark, and tick Show in Scanners for the markets you want scanned.
+3. **Point the app at your bhavcopy archive.** Create `data/config/bhav.json`:
+   ```json
+   { "bhav_dir": "/path/to/bhav_copy" }
+   ```
+   Optional keys: `index_map` (extra NSE index names → ticker files) and `exclude_symbols` (symbols to keep out of the universe). You can put a `symbolchange.csv` in the same folder to map renamed stocks.
+4. **Actions → Download Candle Data.** Select the markets.
+   - **NSE:** the first run builds full history from the bhavcopy archive. This takes a while. Your old candles are kept in `candles/india_backup_<time>`.
+   - **US Stocks:** downloads S&P 500 history, including delisted members.
+   - A summary appears at the end, listing anything that failed.
+5. **Actions → Download Fundamental Data.** Choose India and/or US, and a refresh age (older than 7, 30 or 90 days, or all). This runs in the background, and progress shows in the status bar.
+6. **Actions → Build Market Data.** This pre-computes breadth, movers, sectors, rotation, sentiment and insiders.
+7. **Run the scans** from the Actions menu, using the scanner item for each market.
+
+---
+
+## 3. Daily routine (after market close)
+
+| Step | Where | Why |
+|---|---|---|
+| 1 | Actions → **Download Candle Data** | Adds today's bhavcopy and index closes (NSE) and US prices |
+| 2 | Actions → **Build Market Data** | Refreshes breadth, movers, sectors and sentiment |
+| 3 | Actions → run the **scanners** | Updates Forming / Fresh Breakout / Played Out |
+| 4 | **Scanners** page → Fresh Breakout | Review new setups, open the research panel |
+| 5 | **Portfolio** → Exit Check | See holdings that broke their N-day low |
+| 6 | **Markets → Sector Rotation (RRG)** | See which sectors are gaining or losing relative strength |
+
+The bhavcopy download keeps a file only if its date matches the trading day. On a holiday, or before NSE publishes, nothing is added. Run it again later.
+
+---
+
+## 4. Header
+
+- **Page tabs:** Markets, Watchlist, Scanners, Backtest, Momentum, Portfolio and Settings.
+- **Market status:** shows whether the Indian and US markets are open.
+- **Actions:** download candles, download fundamentals, build market data, run scanners, and How the Scans Work.
+- **Theme swatches:** Navy, Dark, Slate and Light. Your choice is remembered.
+
+---
+
+## 5. Markets page
+
+Pick a market (NSE Stocks, NSE ETFs, US Stocks, US ETFs) at the top, then a tab. Use **Refresh** to reload the current tab and **Filter** to search for a stock.
+
+### Market Breadth
+Health of the whole market: advancers and decliners, new highs and lows, % of stocks above each EMA, and RSI extremes. The table's **Scans** column shows which stocks are currently in Fresh Breakout. It updates as soon as a scan runs, without rebuilding market data.
+
+### Gainers / Losers
+Choose a period (1 day to 12 months) to see the top movers.
+
+### Sector Performance and Sector Movement
+Equal-weighted sector returns and RS vs the benchmark. Click a sector to see its stocks. Sector Movement shows how each sector's rank changed from last month.
+
+### Rotation Map
+The strongest stocks in each sector for the chosen period.
+
+### Sector Rotation (RRG)
+Shows where each sector sits in its rotation cycle against the benchmark.
+
+- **Right (RS-Ratio above 100):** the sector is outperforming the benchmark.
+- **Up (RS-Momentum above 100):** that outperformance is accelerating.
+- **Quadrants:**
+  - **Leading** (top right): strong and gaining.
+  - **Weakening** (bottom right): strong but losing pace.
+  - **Lagging** (bottom left): weak and falling further.
+  - **Improving** (top left): weak but picking up.
+- Sectors usually rotate **clockwise**: Improving → Leading → Weakening → Lagging.
+- **Daily / Weekly:** Weekly is calmer and better for positioning. Daily reacts faster.
+- **Tail:** how many past periods each trail shows. The big dot is the latest point.
+- **Sector list (left):** tick or untick sectors to show or hide them. Sort by sector, quadrant or **RS Δ%** (sector vs benchmark over the tail). A small dot next to a quadrant means the sector just moved into it.
+- Hover a row or a trail to highlight that sector.
+- What to look for: sectors entering **Improving** or **Leading**, with trails pointing up and to the right.
+
+### News, Sentiment, Fundamentals, Insiders
+Headlines by sector or custom search; FII/DII sentiment (0–100) with history; normalised fundamentals; and bulk, block and large deals with insider disclosures. Sentiment and Insiders are India only.
+
+**Fundamentals analysis.** Each stock gets a 0–100 score and grade (A–D) from seven sections: Growth & Trend, Profitability & Capital Efficiency, Earnings Quality & Cash Flow, Balance Sheet & Solvency, Working Capital & Asset Efficiency, Valuation & Peers, and Red Flags. Each section shows a verdict (Strong / OK / Weak), a one-line reason, the numbers and small trend charts. Valuation compares P/E, P/B and EV/EBITDA with the stock's own 5–10 year bands (needs candles) and the median of its industry peers, and has an editable DCF calculator. Banks and NBFCs get a lender version (ROE, ROA, NPA, equity to assets). The symbol list can be sorted by score or any section. Stocks with fewer than 5 years of results have their score pulled toward 50.
+
+The analysis is built at the end of every fundamentals download and saved as `analysis.json` in each stock's folder plus `analysis_summary.csv` per market. To rebuild it without downloading again, click **Rebuild analysis** on the Fundamentals page, or run `.venv/bin/python src/scanners/fundamental_analysis.py --market india` (or `--market us`, optionally `--symbols TCS,INFY`). Screener's public page has no contingent liabilities or pledge data, and India uses Investments as the cash figure.
+
+---
+
+## 6. Scanners page
+
+1. Choose a **market** (or All), a **scan** and a **status**:
+   - **Forming:** the setup is building but hasn't broken out yet.
+   - **Fresh Breakout:** it broke out recently. This is the actionable list.
+   - **Played Out:** the breakout failed or has run its course.
+2. Click a row to load its **chart**. Set the interval (Daily, Weekly or Monthly) and the timeframe (Fit to Max).
+3. Click **i** to open the **research panel**. It docks on the right and follows your selection. Use × to unpin it.
+4. **Scan Criteria** (sidebar): adjust the dials, then **Rerun Scans**. Use **Save Criteria** to keep them, or **Restore Defaults** to undo.
+5. **Export** saves the current list as CSV.
+
+**Cycle-High Breakout** looks for long monthly bases after a big crash. Its chart opens on Monthly / Max, and the stage appears in the chart header:
+- **Watch:** close is just under the ceiling.
+- **Breakout:** a monthly close above the ceiling.
+- **ATH test:** within 5% of the old peak.
+- **ATH breakout:** above the old peak.
+
+### Reading the research panel
+- **Report card** (India): each section is Good, OK or Weak, with reasons. Check **Red flags** first.
+- **Delivery bars:** each bar is one session.
+  - **Strong:** delivery quantity and % are both above normal, which suggests real buying.
+  - **Churn:** high volume but low delivery %, which is mostly intraday trading.
+  - **Distribution?:** heavy delivery on a down day.
+  - Caution: block deals can inflate a single day, F&O arbitrage adds delivery that isn't directional, and BE-series stocks always show 100%.
+
+---
+
+## 7. Backtest page
+
+1. Choose the **scan**, **market**, **dates** and **capital**.
+2. **Entry:** Next open is the default and the more realistic choice. Signal-day close assumes you buy at the same close that triggered the signal.
+3. **Stop:** % below entry, ATR multiple, or no stop.
+4. **Position size:** risk % of capital, a fixed amount, or none (equal weight).
+5. **Trailing:** none, fixed %, or ATR Chandelier.
+6. **Exits:**
+   - **Take-profit %.**
+   - **Trend-break days:** exits when price breaks the N-day low. Set it to 0 to turn it off. The default of 20 is on.
+   - **Max hold days:** a time exit at the close. 0 = off. Use this when you run without a stop, or positions can stay open forever.
+7. **Portfolio:** max concurrent positions, capital per trade, rank by, re-entry cooldown, fixed or compounding size.
+8. **Costs:** tick Slippage and Charges for realistic results.
+9. Click **Run**. You get the metrics, equity curve, PnL heatmap, closed trades and open positions.
+10. **Save** a run by name. Use the **Library** to reopen or delete saved runs.
+
+**Tips**
+- If a "no stop + take-profit" test loses money, check whether trend-break is still at 20.
+- Open positions at the end are valued at the last close, and they are listed separately.
+
+---
+
+## 8. Momentum page
+
+1. Click **Define Momentum Scan**. Set the name, market, source (symbol list or watchlist), benchmark, Top N, exit rank, capital per trade, minimum quantity and sector tilt.
+2. **Run** the scan. Results are ranked by composite score, and stocks failing the trend gate are excluded.
+3. **Rebalance** monthly: sell anything ranked worse than the exit rank, then buy the next best to get back to Top N.
+
+---
+
+## 9. Portfolio page
+
+- Create a portfolio with **New Portfolio**, then use **Add Holding** (symbol, buy price, quantity, buy date).
+- **Import Holdings from CSV:** columns `Symbol, Buy Price, Quantity, Buy Date`. Download the sample to see the format. Choose append, or **Replace all** (this deletes the existing lots).
+- **Exit Check:** switch it on per portfolio and set N (default 20). Holdings that closed below the lowest low of the previous N days are flagged, which signals an exit at the next open.
+- **Overview, Holdings, Closed Trades:** summary, sortable tables and CSV export.
+- Prices come from the latest candle, so run Download Candle Data first.
+
+---
+
+## 10. Watchlist page
+
+- Add stocks with **+Watch** from any row, or from the watchlist page.
+- Use **Manage watchlists** to create, rename, reorder or delete lists.
+- When a watchlist stock enters Fresh Breakout, an alert banner appears. Dismiss it once you've looked.
+
+---
+
+## 11. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Changes not showing | Restart `serve.py` (Python changes) and hard refresh (JS/CSS changes) |
+| "Benchmark data unavailable" in the research panel | Run Download Candle Data. Index files are restored from the backup folder automatically. Restart `serve.py`. |
+| Bhavcopy download added nothing | NSE hasn't published yet, or it's a holiday. Try again later. |
+| Fundamentals stuck at "Initialising…" | Restart `serve.py`. Downloads run in a background thread. |
+| Scans column or scan lists look stale | Run the scanners again. The Scans column reads the latest scan results directly. |
+| RRG says "No sector data" | Download NSE Sector Symbols (Settings), then Download Candle Data. |
+| RRG says the benchmark has no candles | Download Candle Data for that market. |
+| A stock's chart has a big false gap | Probably a demerger (not adjusted yet). Check the corporate action. |
+| `pip` errors | Use `.venv/bin/python -m pip`. |
+| Testing POSTs with curl | Get a token from `GET /csrf-token` and send it as `X-CSRF-Token`. |
+
+---
+
+## 12. Where your data lives
+
+| What | Path |
+|---|---|
+| Candles | `data/candles/india`, `data/candles/us` (Parquet) |
+| Point-in-time universes | `data/universe/` |
+| Scan states | `data/scanner/screen_state/<market>/` |
+| Market data cache | `data/market_data/` |
+| Backtests | `data/backtests/` |
+| Momentum | `data/momentum/` |
+| Portfolio | `data/portfolio/` |
+| Bhavcopy settings | `data/config/bhav.json` |
+
+Back up your data folder regularly.
+
+*For research and education. Not investment advice.*

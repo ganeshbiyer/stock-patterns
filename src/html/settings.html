@@ -1,0 +1,335 @@
+<div id="page-settings" class="page" style="padding: 0 24px 24px 24px;">
+    <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto;">
+
+        <!-- Settings Tab Bar -->
+        <div class="settings-tab-bar" role="tablist" aria-label="Settings categories" style="display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px;">
+            <button class="settings-tab active" role="tab" aria-selected="true" aria-controls="tab-symbol-sources" id="tab-btn-symbol-sources" onclick="showSettingsTab('symbol-sources')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                Symbol Sources
+            </button>
+            <button class="settings-tab" role="tab" aria-selected="false" aria-controls="tab-benchmark-config" id="tab-btn-benchmark-config" onclick="showSettingsTab('benchmark-config')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><line x1="12" y1="3" x2="12" y2="21"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                Benchmark Config
+            </button>
+            <button class="settings-tab" role="tab" aria-selected="false" aria-controls="tab-universe-config" id="tab-btn-universe-config" onclick="showSettingsTab('universe-config')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><path d="M3 21v-2a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v2"/><polyline points="17 21 15 14 17 7"/><line x1="12" y1="7" x2="12" y2="21"/></svg>
+                Universe Config
+            </button>
+            <button class="settings-tab" id="settings-setup-btn" style="display:none; margin-left:auto;" onclick="showPage('setup')" title="Re-run first-time setup or resume a failed step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -3px;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+                Setup
+            </button>
+        </div>
+
+        <!-- TAB 1: Symbol Sources -->
+        <div class="settings-tab-panel" id="tab-symbol-sources" role="tabpanel" aria-labelledby="tab-btn-symbol-sources" style="display: flex; flex-direction: column; gap: 24px;">
+
+            <!-- Download Buttons -->
+            <div class="settings-section">
+                <div class="settings-section-header">
+                    <h3 class="settings-section-title">Download Index Symbol Lists</h3>
+                    <span class="settings-section-hint">Fetches latest constituents from NSE / Wikipedia and saves CSVs to <code>data/symbols/</code></span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
+                    <!-- NSE Indexes -->
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -3px; margin-right: 8px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                            <span style="font-weight: 600; font-size: 1rem;">NSE Indexes</span>
+                        </div>
+                        <p class="settings-card-desc">Downloads all major NSE index lists (Nifty 50, 100, 200, 500, Midcap, Smallcap, Total Market, ETFs)</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+                            <button class="scan-btn" id="btn-download-nse" onclick="downloadNseIndexes()" style="width: 100%;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download NSE Index Symbols
+                            </button>
+                            <div id="nse-download-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark);"></div>
+                        </div>
+                        <p style="font-size: 0.75rem; color: var(--muted); margin-top: 8px;">Saves to <code>data/symbols/</code> (nifty50, nifty100, nifty200, nifty500, midcap, smallcap, total market, ETFs).</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light);">
+                            <button class="scan-btn" id="btn-download-sector" onclick="downloadNseSectorIndexes()" style="width: 100%; background: var(--panel-bg); border-color: var(--border-light);">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download NSE Sector Symbols
+                            </button>
+                            <div id="sector-download-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark);"></div>
+                            <p style="font-size: 0.75rem; color: var(--muted); margin: 0;">Builds <code>data/sectors/combined.csv</code> (Sector → Symbols map) for sector analysis pages.</p>
+                        </div>
+                    </div>
+
+                    <!-- US Indexes -->
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -3px; margin-right: 8px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <span style="font-weight: 600; font-size: 1rem;">US Indexes</span>
+                        </div>
+                        <p class="settings-card-desc">Downloads S&P 100 and S&P 500 constituents from Wikipedia</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+                            <button class="scan-btn" id="btn-download-us" onclick="downloadUsIndexes()" style="width: 100%;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download US Index Symbols
+                            </button>
+                            <div id="us-download-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark);"></div>
+                        </div>
+                        <p style="font-size: 0.75rem; color: var(--muted); margin-top: 8px;">Saves to <code>data/symbols/sp100.csv</code> and <code>data/symbols/sp500.csv</code>. S&amp;P 200 has no public US constituents page.</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light);">
+                            <button class="scan-btn" id="btn-download-us-sector" onclick="downloadUsSectorIndexes()" style="width: 100%; background: var(--panel-bg); border-color: var(--border-light);">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download US Sector Symbols
+                            </button>
+                            <div id="us-sector-download-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark);"></div>
+                            <p style="font-size: 0.75rem; color: var(--muted); margin-top: 8px;">Builds <code>data/sectors/us_industries.csv</code> (Industry → Symbols map) for US sector analysis pages.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Symbol Lists Reference -->
+            <div class="settings-section">
+                <div class="settings-section-header">
+                    <h3 class="settings-section-title">Available Symbol Lists</h3>
+                    <span class="settings-section-hint">Auto-discovered from <code>data/symbols/*.csv</code>. Used in dropdowns below.</span>
+                </div>
+                <div id="symbol-lists-reference" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;">
+                    <!-- populated by JS -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 3: Benchmark Config -->
+        <div class="settings-tab-panel" id="tab-benchmark-config" role="tabpanel" aria-labelledby="tab-btn-benchmark-config" style="display: none; flex-direction: column; gap: 24px;">
+
+            <div class="settings-section">
+                <div class="settings-section-header">
+                    <h3 class="settings-section-title">Benchmark Configuration</h3>
+                    <span class="settings-section-hint">Manage benchmarks used across the app (momentum scans, relative strength, etc.). Saved to <code>data/benchmark.json</code></span>
+                </div>
+
+                <!-- Add Benchmark Form -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; align-items: end; margin-bottom: 20px;">
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Ticker</label>
+                        <input type="text" id="bm-new-ticker" class="settings-select" style="width:100%;" placeholder="e.g. ^NSEI" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Name</label>
+                        <input type="text" id="bm-new-name" class="settings-select" style="width:100%;" placeholder="e.g. Nifty 50" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Market</label>
+                        <select id="bm-new-market" class="settings-select" style="width:100%;">
+                          <!-- populated from Universe Config (marketsLists) -->
+                        </select>
+                    </div>
+                    <div style="display: flex; align-items: flex-end;">
+                        <button class="scan-btn" id="btn-add-benchmark" onclick="addBenchmark()" style="width: 100%;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Add Benchmark
+                        </button>
+                    </div>
+                    <div id="bm-add-status" style="grid-column: 1 / -1; font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark);"></div>
+                </div>
+
+                <!-- Benchmark Table -->
+                <div class="settings-table-wrapper">
+                    <table class="sp-table settings-benchmark-table">
+                        <thead>
+                            <tr style="background: var(--panel-bg);">
+                                <th class="text-left" style="width: 160px;">Ticker</th>
+                                <th class="text-left">Name</th>
+                                <th class="text-left" style="width: 150px;">Market</th>
+                                <th class="text-center" style="width: 100px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="benchmark-table-body">
+                            <!-- populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="benchmark-table-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">
+                    No benchmarks defined yet.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 4: Universe Config -->
+        <div class="settings-tab-panel" id="tab-universe-config" role="tabpanel" aria-labelledby="tab-btn-universe-config" style="display: none; flex-direction: column; gap: 24px;">
+
+            <!-- Markets Universe -->
+            <div class="settings-section">
+                <div class="settings-section-header">
+                    <h3 class="settings-section-title">Markets Universe</h3>
+                    <span class="settings-section-hint">Each entry defines a market: Country + Name + symbol CSV. The Name becomes a Markets page tab and drives candle downloads. Saved to <code>data/markets.json</code></span>
+                </div>
+
+                <!-- Add Market button (opens modal) -->
+                <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;">
+                    <button class="scan-btn" id="btn-add-market" onclick="openAddMarketModal()" style="width: auto;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add Market
+                    </button>
+                    <div id="mkt-add-status" style="font-size: 0.875rem; min-height: 1.2em; color: var(--muted-dark); align-self: center;"></div>
+                </div>
+
+                <!-- Markets Table -->
+                <div class="settings-table-wrapper">
+                    <table class="sp-table settings-markets-table">
+                        <thead>
+                            <tr style="background: var(--panel-bg);">
+                                <th class="text-left" style="width: 120px;">Country</th>
+                                <th class="text-left">Name</th>
+                                <th class="text-left" style="width: 130px;">Benchmark</th>
+                                <th class="text-left" style="width: 200px;">Universe</th>
+                                <th class="text-center" style="width: 70px;">News</th>
+                                <th class="text-center" style="width: 70px;">Sector</th>
+                                <th class="text-center" style="width: 70px;">Fundamentals</th>
+                                <th class="text-center" style="width: 80px;">Show in Scanners</th>
+                                <th class="text-center" style="width: 100px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="markets-table-body">
+                            <!-- populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="markets-table-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">
+                    No markets defined yet.
+                </div>
+
+                <div style="margin-top: 16px; display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button class="scan-btn" id="btn-save-markets" onclick="saveMarkets()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: -2px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Markets
+                    </button>
+                    <div id="mkt-save-status" style="font-size: 0.875rem; min-height: 1.2em; align-self: center; color: var(--muted-dark);"></div>
+                </div>
+            </div>
+
+            <!-- Add Market Modal -->
+            <div class="modal-overlay" id="addMarketModal" style="display: none;">
+                <div class="modal" style="max-width: 720px;">
+                    <div class="modal-header">
+                        <div class="modal-title">Add Market</div>
+                        <button class="modal-close" onclick="closeAddMarketModal()">&times;</button>
+                    </div>
+                    <div class="modal-body" style="padding: 24px;">
+                        <div style="display: flex; flex-direction: column; gap: 16px;">
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Country</label>
+                                <select id="add-market-country" class="settings-select" style="width:100%;">
+                                    <option value="">(select a country)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Name</label>
+                                <input type="text" id="add-market-name" class="settings-select" style="width:100%;" placeholder="e.g. Indian Stocks" autocomplete="off" spellcheck="false">
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Universe (symbol CSV)</label>
+                                <select id="add-market-universe" class="settings-select" style="width:100%;">
+                                    <option value="">(select a symbol list)</option>
+                                </select>
+                                <span class="settings-field-hint">Auto-discovered from <code>data/symbols/*.csv</code></span>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Benchmark</label>
+                                <select id="add-market-benchmark" class="settings-select" style="width:100%;">
+                                    <option value="">(default benchmark)</option>
+                                </select>
+                                <span class="settings-field-hint">Benchmark used for Relative Strength calculations for this market.</span>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border-light);">
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="add-market-show-news" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="add-market-show-news" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show News</label>
+                                </div>
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="add-market-show-sector" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="add-market-show-sector" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show Sector Data</label>
+                                </div>
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="add-market-show-fundamentals" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="add-market-show-fundamentals" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show Fundamentals</label>
+                                </div>
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="add-market-show-in-scanners" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="add-market-show-in-scanners" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show in Scanners</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeAddMarketModal()">Cancel</button>
+                        <button class="scan-btn" onclick="saveMarketFromModal()" style="background: var(--accent); border-color: var(--accent); color: white;">Add Market</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Market Modal -->
+            <div class="modal-overlay" id="editMarketModal" style="display: none;">
+                <div class="modal" style="max-width: 720px;">
+                    <div class="modal-header">
+                        <div class="modal-title">Edit Market</div>
+                        <button class="modal-close" onclick="closeEditMarketModal()">&times;</button>
+                    </div>
+                    <div class="modal-body" style="padding: 24px;">
+                        <input type="hidden" id="edit-market-original-name">
+                        <div style="display: flex; flex-direction: column; gap: 16px;">
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Country</label>
+                                <select id="edit-market-country" class="settings-select" style="width:100%;">
+                                    <option value="">(select a country)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Name</label>
+                                <input type="text" id="edit-market-name" class="settings-select" style="width:100%;" autocomplete="off" spellcheck="false">
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Universe (symbol CSV)</label>
+                                <select id="edit-market-universe" class="settings-select" style="width:100%;">
+                                    <option value="">(select a symbol list)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:0.7rem;color:var(--muted-dark);text-transform:uppercase;margin-bottom:6px;">Benchmark</label>
+                                <select id="edit-market-benchmark" class="settings-select" style="width:100%;">
+                                    <option value="">(default benchmark)</option>
+                                </select>
+                                <span class="settings-field-hint">Benchmark used for Relative Strength calculations for this market.</span>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border-light);">
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="edit-market-show-news" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="edit-market-show-news" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show News</label>
+                                </div>
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="edit-market-show-sector" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="edit-market-show-sector" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show Sector Data</label>
+                                </div>
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="edit-market-show-fundamentals" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="edit-market-show-fundamentals" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show Fundamentals</label>
+                                </div>
+                                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                                    <input type="checkbox" id="edit-market-show-in-scanners" class="sp-checkbox" checked style="margin-top: 2px;">
+                                    <label for="edit-market-show-in-scanners" style="cursor: pointer; font-size: 0.875rem; color: var(--text); margin: 0;">Show in Scanners</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeEditMarketModal()">Cancel</button>
+                        <button class="scan-btn" onclick="updateMarketFromModal()" style="background: var(--accent); border-color: var(--accent); color: white;">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,1 @@
+# Stock Patterns source package
