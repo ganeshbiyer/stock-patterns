@@ -4854,9 +4854,24 @@ async function createPortfolioFromMomentumScan(key, scanName) {
     });
     const result = await res.json();
     if (!result.ok) {
-      // Treat "already exists" as non-fatal (idempotent re-create)
       if (!(result.error && result.error.includes('already exists'))) {
         alert('Failed to create portfolio: ' + (result.error || 'unknown'));
+        return;
+      }
+      // Portfolio exists: only fill it if it is still empty. Otherwise the
+      // new Top N would be added on top of the current holdings.
+      let held = 0;
+      try {
+        const hr = await fetch('/portfolio-holdings?portfolio=' + encodeURIComponent(scanName));
+        const hj = await hr.json();
+        held = (hj.ok && Array.isArray(hj.holdings)) ? hj.holdings.length : 0;
+      } catch (e) {
+        alert('Could not check existing portfolio: ' + e.message);
+        return;
+      }
+      if (held > 0) {
+        alert('Portfolio "' + scanName + '" already exists with ' + held +
+              ' holdings. Use Rebalance to update it, or delete it on the Portfolio page first.');
         return;
       }
     }
