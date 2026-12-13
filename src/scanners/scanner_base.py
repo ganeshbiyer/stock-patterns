@@ -1346,17 +1346,33 @@ def download_nse_index_symbols() -> dict[str, dict]:
 
 
 # ---------- Indian ETF enrichment ----------
-def _latest_candle_close_volume(symbol: str) -> tuple[float | None, float | None]:
-    """Return (close, volume) from the latest row of the symbol's candle file.
+_ETF_MARKET = "NSE Stocks"  # ETF candles live in the India candle folder
 
-    Reads through load_local_candles so it transparently handles Parquet
-    (preferred) or CSV during the transition period.
+
+def _latest_candle_close_volume(symbol: str) -> tuple[float | None, float | None]:
+    """Return (latest close, 20-day average volume) for an Indian ETF.
+
+    Symbols are clean (no .NS), so the India market must be passed or the
+    lookup lands in the US candle folder and finds nothing. Missing candles
+    are downloaded (2 years) so a fresh install still gets real values.
+    The 20-day average volume replaces the single last-day volume, which
+    swings a lot for thinly traded ETFs.
     """
-    df = load_local_candles(symbol)
+    if not local_candle_path(symbol, _ETF_MARKET).exists() and not local_candle_path(
+        symbol, _ETF_MARKET
+    ).with_suffix(".csv").exists():
+        try:
+            download_ticker_candles(symbol, period="2y", interval="1d", market=_ETF_MARKET)
+        except Exception as exc:  # pragma: no cover - network
+            print(f"[etf] {symbol}: candle download failed ({exc})")
+        load_local_candles.cache_clear()
+    df = load_local_candles(symbol, _ETF_MARKET)
     if df is None or df.empty:
         return None, None
-    last = df.iloc[-1]
-    return float(last["Close"]), float(last["Volume"])
+    vol = df["Volume"].dropna().astype(float).tail(20)
+    if vol.empty:
+        return None, None
+    return float(df["Close"].iloc[-1]), float(vol.mean())
 
 
 def _enrich_and_dedup_indian_etfs(etf_path: Path) -> None:
@@ -1412,7 +1428,7 @@ def _enrich_and_dedup_indian_etfs(etf_path: Path) -> None:
 
 def _create_mom_etfs_list(src_path: Path, dst_path: Path) -> int:
     """Create indian_mom_etfs.csv: top 10 ETFs by Value, listed >5 years ago,
-    excluding commodity ETFs.
+    excluding commodity ETFs. Value = latest close x 20-day average volume.
 
     Reads the enriched indian_etfs.csv, filters to ETFs whose DateofListing is
     more than 5 years ago and whose ETF Underlying is not COMMODITY, sorts by
@@ -1447,6 +1463,14 @@ def _create_mom_etfs_list(src_path: Path, dst_path: Path) -> int:
 
     qualified.sort(key=lambda r: r["_value"], reverse=True)
     top10 = qualified[:10]
+    if sum(1 for r in top10 if r["_value"] > 0) < len(top10) or not top10:
+        # No traded value for some ETFs (candles missing): the sort would be
+        # meaningless (alphabetical), so keep the existing list instead.
+        missing = [r.get("Symbol") for r in top10 if r["_value"] <= 0]
+        raise RuntimeError(
+            "no traded value for " + ", ".join(m for m in missing if m)
+            + "; kept the existing indian_mom_etfs.csv"
+        )
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     with open(dst_path, "w", newline="", encoding="utf-8") as f:
