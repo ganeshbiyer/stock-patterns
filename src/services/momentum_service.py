@@ -286,14 +286,9 @@ class MomentumService:
                 "output": output[-8000:],
             }
 
-            # Auto-create portfolio on first scan if none exists for this market.
-            # Uses top-N selected stocks so subsequent scans can show add/exit signals.
-            if result.returncode == 0 and selected:
-                try:
-                    self._seed_portfolio(resolved_market, selected)
-                except Exception:
-                    # Don't fail the scan if portfolio seeding fails
-                    pass
+            # No auto-created portfolio: portfolios are made only by the
+            # Momentum page's Create Portfolio button (keyed by scan name).
+            # The old seeding wrote qty-0 holdings under the market name.
 
             return resp
         except subprocess.TimeoutExpired:
