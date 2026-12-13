@@ -63,6 +63,11 @@ const SCAN_CRITERIA_DEFAULTS = {
     vol_multiple: { default: 1.2, type: "float", hint: "Latest vol / 20-day avg vol. Higher = stronger." },
     min_criteria: { default: 3, type: "int", hint: "How many of 4 conditions must pass." },
   },
+  "CAR + Darvas": {
+    car_days: { default: 10, type: "int", hint: "CAR must rise this many days in a row." },
+    buffer_days: { default: 5, type: "int", hint: "Fresh window: the run on the week's last day must be car_days to car_days + buffer − 1." },
+    car_lookback: { default: 250, type: "int", hint: "Days to look back for the year high (CAR anchor)." },
+  },
   "Donchian breakout": {
     donchian_period: { default: 20, type: "int", hint: "Lookback for Donchian upper band (bars)." },
     vol_multiple: { default: 1.0, type: "float", hint: "RVol threshold. Higher = more volume support." },
@@ -238,6 +243,7 @@ const SCAN_LABELS = {
   'Multi-year base': 'Multi Year Base',
   'Donchian breakout': 'Donchian',
   'Cycle-high breakout': 'Cycle High',
+  'CAR + Darvas': 'CAR Darvas',
 };
 const CYCLE_STAGE_LABELS = {
   watch: 'Watch', breakout: 'Breakout', ath_test: 'ATH Test', ath_breakout: 'ATH Breakout',
@@ -573,7 +579,7 @@ function renderStatBoxes() {
   const activeEl = activeId ? document.getElementById(activeId) : null;
   if (activeEl) activeEl.classList.add('active');
 
-  ['filt-all','filt-vcp','filt-blue','filt-ipo','filt-myb','filt-donchian','filt-cycle'].forEach(id => {
+  ['filt-all','filt-vcp','filt-blue','filt-ipo','filt-myb','filt-donchian','filt-cycle','filt-car'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
@@ -583,6 +589,7 @@ function renderStatBoxes() {
     : filterScan === 'IPO base' ? 'filt-ipo'
     : filterScan === 'Multi-year base' ? 'filt-myb'
     : filterScan === 'Cycle-high breakout' ? 'filt-cycle'
+    : filterScan === 'CAR + Darvas' ? 'filt-car'
     : 'filt-donchian';
   const activeBtnEl = document.getElementById(activeBtn);
   if (activeBtnEl) activeBtnEl.classList.add('active');
@@ -1280,6 +1287,9 @@ async function renderChart() {
     }
     if (row.scan === 'VCP') {
       // MA 20 / MA 50 already listed above — no extra entries needed.
+    }
+    if (row.scan === 'CAR + Darvas' && row.resistance) {
+      addLegendItem(legend, 'Trigger (last week high)', 'resistance', 'dashed');
     }
     if (row.scan === 'Donchian breakout') {
       if (row.donchian_high) addLegendItem(legend, 'Donchian High', 'donchian_high', 'dashed');
@@ -3082,6 +3092,7 @@ const SCANNERS = [
   "IPO base",
   "Donchian breakout",
   "Cycle-high breakout",
+  "CAR + Darvas",
 ];
 
 let symbolLists = [];   // {file, name, count}
@@ -8132,6 +8143,7 @@ function scanAbbr(name) {
     'IPO base': 'IPO',
     'Donchian breakout': 'DON',
     'Cycle-high breakout': 'CH',
+    'CAR + Darvas': 'CAR',
   };
   return map[name] || name;
 }
@@ -11009,6 +11021,9 @@ function captureBacktestState() {
     trend_break_lookback: g('bt-trend-break'),
     reentry_cooldown_days: g('bt-reentry-cooldown'),
     max_hold_days: g('bt-max-hold'),
+    buy_limit: g('bt-buy-limit'),
+    universe_file: g('bt-universe'),
+    skip_profit_days: g('bt-skip-profit'),
     compound: g('bt-compound'),
     check_splits: g('bt-check-splits'),
     slippage: g('bt-slippage'),
@@ -11063,6 +11078,9 @@ function applyBacktestState(state) {
   if (state.trend_break_lookback != null && state.trend_break_lookback !== '') set('bt-trend-break', state.trend_break_lookback);
   if (state.reentry_cooldown_days != null && state.reentry_cooldown_days !== '') set('bt-reentry-cooldown', state.reentry_cooldown_days);
   if (state.max_hold_days != null && state.max_hold_days !== '') set('bt-max-hold', state.max_hold_days);
+  if (state.buy_limit != null && state.buy_limit !== '') set('bt-buy-limit', state.buy_limit);
+  if (state.universe_file != null) setBtUniverse(state.universe_file);
+  if (state.skip_profit_days != null && state.skip_profit_days !== '') set('bt-skip-profit', String(state.skip_profit_days));
   if (state.compound != null && state.compound !== '') set('bt-compound', String(state.compound));
   if (state.check_splits != null && state.check_splits !== '') set('bt-check-splits', String(state.check_splits));
   if (state.slippage != null) set('bt-slippage', state.slippage);
@@ -11141,6 +11159,9 @@ function btEngineSettings() {
     trend_break_lookback: int('bt-trend-break', 20),
     reentry_cooldown_days: int('bt-reentry-cooldown', 3),
     max_hold_days: int('bt-max-hold', 0),
+    buy_limit: int('bt-buy-limit', 0),
+    skip_profit_days: v('bt-skip-profit') === 'true',
+    universe_file: v('bt-universe') || null,
     compound: v('bt-compound') === 'true',
     check_splits: v('bt-check-splits') === 'true',
   };
@@ -11179,6 +11200,8 @@ function initBacktestDefaults() {
       marketSelect.appendChild(o);
     }
   }
+
+  loadBtUniverseOptions();
 
   // Restore persisted backtest state on refresh, if any. Takes precedence over
   // loading the last server job so the user's own configured state wins.
@@ -11245,7 +11268,7 @@ function initBacktestDefaults() {
     const el = document.getElementById(id);
     if (el) { el.addEventListener('change', applyStopLossToggle); el.addEventListener('input', applyStopLossToggle); }
   });
-  ['bt-entry','bt-trailing-pct','bt-trailing-atr-mult','bt-risk-amount','bt-rank-by','bt-trend-break','bt-max-hold','bt-reentry-cooldown','bt-compound','bt-check-splits'].forEach(id => {
+  ['bt-entry','bt-trailing-pct','bt-trailing-atr-mult','bt-risk-amount','bt-rank-by','bt-trend-break','bt-max-hold','bt-buy-limit','bt-skip-profit','bt-universe','bt-reentry-cooldown','bt-compound','bt-check-splits'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => { updateSidebar(); saveBacktestState(); });
   });
@@ -11332,6 +11355,16 @@ const SCANNER_LOGIC = {
       <li>Listing proxy (always enabled in backtest)</li>
     </ul>
     <div style="font-size:0.68rem;color:var(--muted-dark);">IPO timing is approximated by first candle date.</div>`,
+  'CAR + Darvas': `
+    <div style="margin-bottom: 8px;"><div style="font-weight:600;color:var(--accent);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;">Entry — CAR + Darvas</div>
+    <div style="font-size:0.72rem;color:var(--muted-dark);">Buys a stock bouncing back from a downtrend once it breaks last week's high.</div></div>
+    <div style="font-weight:600;font-size:0.72rem;color:var(--fg-dark);margin:6px 0 2px 0;">CAR (Cumulative Average Reversal)</div>
+    <div style="font-size:0.72rem;color:var(--muted-dark);margin-bottom:8px;">Average of daily closes since the highest high of the last 250 days. A CAR up day = CAR above yesterday's.</div>
+    <div style="font-weight:600;font-size:0.72rem;color:var(--fg-dark);margin:6px 0 2px 0;">Weekly check (last trading day of the week)</div>
+    <div style="font-size:0.72rem;color:var(--muted-dark);margin-bottom:8px;">CAR has risen 10 to 14 days in a row (a fresh bounce). Trigger = that week's high.</div>
+    <div style="font-weight:600;font-size:0.72rem;color:var(--fg-dark);margin:6px 0 2px 0;">Buy</div>
+    <div style="font-size:0.72rem;color:var(--muted-dark);margin-bottom:8px;">First close above the trigger in the following week. No close above it that week = the setup expires.</div>
+    <div style="font-size:0.68rem;color:var(--muted-dark);">Exits come from the settings below.</div>`,
   'Donchian breakout': `
     <div style="margin-bottom: 8px;"><div style="font-weight:600;color:var(--accent);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;">Entry — Donchian Breakout</div>
     <div style="font-size:0.72rem;color:var(--muted-dark);">Buys closes above the prior 20-bar Donchian high, plus at least one confirmation.</div></div>
@@ -11369,7 +11402,9 @@ function updateSidebar() {
   let html = SCANNER_LOGIC[scanName] || '<div style="font-size:0.72rem;color:var(--muted-dark);">Select a scan to view its logic.</div>';
 
   // ---- Entry fill ----
-  html += entryMode === 'close'
+  html += entryMode === 'trigger'
+    ? '<div style="font-size:0.72rem;color:var(--muted-dark);margin:8px 0;"><strong>Entry: at trigger</strong><br>A buy-stop sits at the trigger (CAR + Darvas: last week&#8217;s high). It fills the day the high crosses it, at the trigger, or at the open if it gaps above. Orders are ranked the evening before; Buy Limit caps fills a day.</div>'
+    : entryMode === 'close'
     ? '<div style="font-size:0.72rem;color:var(--muted-dark);margin:8px 0;"><strong>Entry: signal-day close</strong><br>Buys at the close of the day the signal fires. Assumes you buy in the last minutes on a near-final price; not possible on upper-circuit days.</div>'
     : '<div style="font-size:0.72rem;color:var(--muted-dark);margin:8px 0;"><strong>Entry: next open</strong><br>Signal is read at the close; the buy fills at the next day&#8217;s open (gaps included). Stops and targets are set from the fill price.</div>';
 
@@ -11525,7 +11560,13 @@ function updateSidebar() {
       : 'off.') + '</div>' +
     '<div style="margin-bottom:4px;"><strong>Max hold:</strong> ' +
     (es.max_hold_days > 0 ? 'sell at the close after ' + es.max_hold_days + ' trading days.' : 'off.') + '</div>' +
+    '<div style="margin-bottom:4px;"><strong>Universe:</strong> ' +
+    (es.universe_file ? es.universe_file.replace(/\.csv$/i, '') + ' (symbol list).' : 'market default.') + '</div>' +
     '<div style="margin-bottom:4px;"><strong>Ranking:</strong> when more signals fire than free slots, ' + rankTxt + '.</div>' +
+    '<div style="margin-bottom:4px;"><strong>Buy limit:</strong> ' +
+    (es.buy_limit > 0 ? 'at most ' + es.buy_limit + ' new buy' + (es.buy_limit > 1 ? 's' : '') + ' a day, best ranked first.' : 'no limit.') + '</div>' +
+    '<div style="margin-bottom:4px;"><strong>Skip profit booking days:</strong> ' +
+    (es.skip_profit_days ? 'no new buys on a day a trade closes in profit; buys resume the next day.' : 'off.') + '</div>' +
     '<div style="margin-bottom:4px;"><strong>Re-entry cooldown:</strong> ' +
     (es.reentry_cooldown_days > 1 ? es.reentry_cooldown_days + ' trading days after an exit.' : 'can re-buy the next day.') + '</div>' +
     '<div style="margin-bottom:4px;"><strong>Position size:</strong> ' +
@@ -11535,6 +11576,44 @@ function updateSidebar() {
     '</div>';
 
   container.innerHTML = html;
+}
+
+// Backtest Universe dropdown: "Market default" plus every symbol list CSV
+// (GET /symbol-lists). A value set before the list loads is kept and applied
+// once the options exist.
+function setBtUniverse(file) {
+  const sel = document.getElementById('bt-universe');
+  if (!sel) return;
+  sel.dataset.want = file || '';
+  if (!file) { sel.value = ''; return; }
+  if (![...sel.options].some(o => o.value === file)) {
+    const o = document.createElement('option');
+    o.value = file;
+    o.textContent = file.replace(/\.csv$/i, '');
+    sel.appendChild(o);
+  }
+  sel.value = file;
+}
+
+async function loadBtUniverseOptions() {
+  const sel = document.getElementById('bt-universe');
+  if (!sel) return;
+  try {
+    const res = await fetch('/symbol-lists');
+    const data = await res.json();
+    const lists = (data && data.ok && Array.isArray(data.lists)) ? data.lists : [];
+    const want = sel.dataset.want || sel.value || '';
+    sel.innerHTML = '<option value="">Market default</option>';
+    for (const l of lists) {
+      const o = document.createElement('option');
+      o.value = l.file;
+      o.textContent = l.name + (l.count ? ' (' + l.count + ')' : '');
+      sel.appendChild(o);
+    }
+    setBtUniverse(want);
+  } catch (e) {
+    // Keep "Market default" only.
+  }
 }
 
 // Kept as alias for any external callers that still reference updateScannerLogic / updateMethodDisplays.
@@ -11557,6 +11636,7 @@ function runBacktest() {
   const stopLossValue = (stopBasis === 'pct' && stopLossRaw > 0) ? stopLossRaw : null;
   const stopAtrMult = stopBasis === 'atr' ? parseFloat(document.getElementById('bt-stop-atr-mult').value) : null;
   const entryAtClose = (document.getElementById('bt-entry')?.value || 'open') === 'close';
+  const entryAtTrigger = (document.getElementById('bt-entry')?.value || 'open') === 'trigger';
   const takeProfitInput = document.getElementById('bt-take-profit').value;
   const takeProfit = takeProfitInput ? parseFloat(takeProfitInput) : null;
   const maxConcurrent = parseInt(document.getElementById('bt-max-concurrent').value) || 5;
@@ -11612,6 +11692,7 @@ function runBacktest() {
     take_profit_pct: takeProfit, max_concurrent: maxConcurrent,
     sizing_mode: sizingMode, capital_per_trade: capitalPerTrade,
     entry_at_close: entryAtClose,
+    entry_at_trigger: entryAtTrigger,
     stop_basis: stopBasis === 'atr' ? 'atr' : 'pct',
     stop_atr_mult: stopAtrMult,
     trailing_stop_mode: trailingStopMode,
@@ -12076,6 +12157,9 @@ function loadLibraryScan(id) {
       setVal('bt-trend-break', p.trend_break_lookback != null ? p.trend_break_lookback : 20);
       setVal('bt-reentry-cooldown', p.reentry_cooldown_days != null ? p.reentry_cooldown_days : 3);
       setVal('bt-max-hold', p.max_hold_days != null ? p.max_hold_days : 0);
+      setVal('bt-buy-limit', p.buy_limit != null ? p.buy_limit : 0);
+      setBtUniverse(p.universe_file || '');
+      setVal('bt-skip-profit', p.skip_profit_days ? 'true' : 'false');
       setVal('bt-compound', p.compound ? 'true' : 'false');
       setVal('bt-check-splits', p.check_splits ? 'true' : 'false');
       if (p.atr_period != null) setVal('bt-atr-period', p.atr_period);
@@ -12708,7 +12792,7 @@ function loadLastBacktestForScan(market, scan, populateForm = true) {
         if (latest.stop_atr_mult != null && document.getElementById('bt-stop-atr-mult')) document.getElementById('bt-stop-atr-mult').value = latest.stop_atr_mult;
         // Jobs saved before 2026-12-10 have no entry_at_close and ran at the close.
         const entryEl = document.getElementById('bt-entry');
-        if (entryEl) entryEl.value = (latest.entry_at_close === false) ? 'open' : 'close';
+        if (entryEl) entryEl.value = latest.entry_at_trigger ? 'trigger' : ((latest.entry_at_close === false) ? 'open' : 'close');
         if (latest.trailing_stop_pct != null && document.getElementById('bt-trailing-pct')) document.getElementById('bt-trailing-pct').value = latest.trailing_stop_pct;
         if (latest.trailing_atr_mult != null && document.getElementById('bt-trailing-atr-mult')) document.getElementById('bt-trailing-atr-mult').value = latest.trailing_atr_mult;
         {
@@ -12717,6 +12801,9 @@ function loadLastBacktestForScan(market, scan, populateForm = true) {
           sv('bt-trend-break', latest.trend_break_lookback != null ? latest.trend_break_lookback : 20);
           sv('bt-reentry-cooldown', latest.reentry_cooldown_days != null ? latest.reentry_cooldown_days : 3);
           sv('bt-max-hold', latest.max_hold_days != null ? latest.max_hold_days : 0);
+          sv('bt-buy-limit', latest.buy_limit != null ? latest.buy_limit : 0);
+          setBtUniverse(latest.universe_file || '');
+          sv('bt-skip-profit', latest.skip_profit_days ? 'true' : 'false');
           sv('bt-compound', latest.compound ? 'true' : 'false');
           sv('bt-check-splits', latest.check_splits ? 'true' : 'false');
         }

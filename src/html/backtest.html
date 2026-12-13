@@ -30,12 +30,19 @@
                                         <option value="Multi-year base">Multi-Year Base</option>
                                         <option value="IPO base">IPO Base</option>
                                         <option value="Donchian breakout">Donchian Breakout</option>
+                                        <option value="CAR + Darvas">CAR + Darvas</option>
                                     </select>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
                                     <label class="ctl-label">Market</label>
                                     <select id="bt-market" style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
                                         <!-- populated from GET /markets -->
+                                    </select>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
+                                    <label class="ctl-label">Universe</label>
+                                    <select id="bt-universe" title="Stocks to test. Market default = the market's own list. Pick a symbol list (Settings → Symbol Lists) to test a smaller set; the market still sets the benchmark." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                        <option value="" selected>Market default</option>
                                     </select>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
@@ -52,9 +59,10 @@
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
                                     <label class="ctl-label">Entry</label>
-                                    <select id="bt-entry" title="Next open: buy at the next day's open after the signal. Signal-day close: buy at the close of the signal day (needs a buy in the last minutes; not possible on upper-circuit days)." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                    <select id="bt-entry" title="Next open: buy at the next day's open after the signal. Signal-day close: buy at the close of the signal day (needs a buy in the last minutes; not possible on upper-circuit days). At trigger: buy-stop at the scan's trigger (CAR + Darvas: last week's high); fills when the high crosses it, at the trigger or the open if it gaps above." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
                                         <option value="open" selected>Next open</option>
                                         <option value="close">Signal-day close</option>
+                                        <option value="trigger">At trigger (CAR)</option>
                                     </select>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
@@ -132,6 +140,17 @@
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
                                     <label class="ctl-label">Max hold days</label>
                                     <input type="number" id="bt-max-hold" value="0" step="1" min="0" title="Sell at the close after this many trading days if no other exit fired. 0 = off." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
+                                    <label class="ctl-label">Buy limit</label>
+                                    <input type="number" id="bt-buy-limit" value="0" step="1" min="0" title="Most new buys a day, best ranked first. 0 = no limit." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
+                                    <label class="ctl-label">Skip profit days</label>
+                                    <select id="bt-skip-profit" title="No new buys on a day a trade closes in profit (after costs). Buys resume the next day." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                        <option value="false" selected>Off</option>
+                                        <option value="true">On</option>
+                                    </select>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
                                     <label class="ctl-label">Re-entry cooldown</label>

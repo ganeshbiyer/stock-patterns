@@ -139,6 +139,17 @@ SCAN_REGISTRY = {
             "rs_lookback": 90,
         },
     },
+    "CAR + Darvas": {
+        "module": "car_darvas",
+        "fn": "scan_car_darvas",
+        "defaults": {
+            "period": "2y",
+            "car_days": 10,
+            "buffer_days": 5,
+            "car_lookback": 250,
+            "rs_lookback": 90,
+        },
+    },
 }
 
 # Default risk / sizing parameters.
@@ -217,6 +228,7 @@ _INDICATOR_PARAM_KEYS = {
     "Multi-year base": ("min_years",),
     "IPO base": (),
     "Donchian breakout": ("donchian_period",),
+    "CAR + Darvas": ("car_days", "buffer_days", "car_lookback"),
 }
 
 
@@ -239,8 +251,24 @@ def _clean_frame(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _universe_for(market: str, universe_file: str | None = None) -> list[str]:
+    """Symbols to backtest: a symbol list CSV from data/symbols when one is
+    picked (e.g. nifty100.csv), else the market's own universe."""
+    if universe_file:
+        from scanner_base import _load_symbols_from_csv, config as _cfg  # type: ignore[import-not-found]
+        name = Path(str(universe_file)).name          # no paths, file name only
+        if not name.lower().endswith(".csv"):
+            name += ".csv"
+        path = Path(_cfg.symbols_dir) / name
+        if not path.exists():
+            raise ValueError(f"universe list not found: {name}")
+        return _load_symbols_from_csv(path, suffix="")
+    return load_universe(markets=[market])
+
+
 def _load_market_candles(market: str, start_date: str, end_date: str,
-                         check_splits: bool = False) -> dict[str, pd.DataFrame]:
+                         check_splits: bool = False,
+                         universe_file: str | None = None) -> dict[str, pd.DataFrame]:
     """Load full-history local candles for every symbol in `market`.
 
     Returns {ticker: DataFrame} with a DatetimeIndex and columns
@@ -259,7 +287,7 @@ def _load_market_candles(market: str, start_date: str, end_date: str,
     disabled by default for speed; enable it when you suspect local candles
     predate a corporate action.
     """
-    universe = load_universe(markets=[market])
+    universe = _universe_for(market, universe_file)
     if not universe:
         return {}
 
@@ -430,6 +458,13 @@ def _indicator_frame(df: pd.DataFrame, scan: str, params: dict) -> pd.DataFrame:
         ind["vol_sma_20"] = volume.rolling(20).mean()
         ind["ema200"] = ta.ema(close, 200)
 
+    elif scan == "CAR + Darvas":
+        from car_darvas import car_frame  # type: ignore[import-not-found]
+        cf = car_frame(df, int(p.get("car_days", 10)), int(p.get("buffer_days", 5)),
+                       int(p.get("car_lookback", 250)))
+        for col in ("car", "car_run", "car_trigger", "car_signal", "car_live_trigger"):
+            ind[col] = cf[col].to_numpy()
+
     return ind
 
 
@@ -559,6 +594,11 @@ def _eval_signal(scan: str, ind: pd.DataFrame, i: int, params: dict) -> tuple[bo
         criteria_passed = sum([c2, c3, c4])
         passed = int(c1) * (1 + criteria_passed)
 
+    elif scan == "CAR + Darvas":
+        sig = bool(_v(row, "car_signal", False))
+        detail = {"car": float(_v(row, "car")), "car_trigger": float(_v(row, "car_trigger"))}
+        return sig, detail
+
     else:
         c1 = False
         detail = {}
@@ -616,6 +656,8 @@ def _signal_series(scan: str, ind: pd.DataFrame, params: dict) -> np.ndarray:
         c2 = b(rvol > float(p["vol_multiple"]))
         c3 = b(c > ind["ema200"])
         passed = c1.astype(int) * (1 + c2.astype(int) + c3 + rs_ok)
+    elif scan == "CAR + Darvas":
+        return ind["car_signal"].fillna(False).to_numpy(dtype=bool)
     else:
         return np.zeros(len(ind), dtype=bool)
     return (passed >= min_criteria).to_numpy(dtype=bool)
@@ -692,9 +734,10 @@ def _nb_shares(price, equity_now, cash, notional, sizing_risk, stop_pct,
 @njit(cache=True)
 def _nb_day_loop(
     open_, high, low, close, has_bar, sig, score, tb, adv, row, prev_close0, atr,
+    trig, entry_at_trigger,
     initial_capital, max_concurrent, compound,
     stop_pct, trail_pct, tp, stop_atr_mult, trail_atr_mult,
-    entry_at_close, reentry_cooldown, max_hold,
+    entry_at_close, reentry_cooldown, max_hold, buy_limit, skip_profit_day,
     cost_rate, slip_rate, chg_rate, slippage_bps, impact_cap,
     sizing_risk, risk_mode, risk_amount, risk_per_trade_pct, cap_per_trade,
     is_indian,
@@ -732,14 +775,28 @@ def _nb_day_loop(
     cooldown = reentry_cooldown if reentry_cooldown > 1 else 1
 
     for i in range(n_days):
+        profit_today = False
         # ---- 1) next-open fills -------------------------------------------
         if n_pend > 0:
             eq_now = equity_prev
+            filled = 0
             for k in range(n_pend):
                 s = pend[k]
                 if in_pos[s] >= 0 or n_open >= M or not has_bar[s, i]:
                     continue
                 price = open_[s, i]
+                if entry_at_trigger:
+                    # Buy-stop at the trigger: fills only if today's high
+                    # crosses it, at the trigger or the open if it gapped
+                    # above. Orders were ranked last evening; Buy Limit caps
+                    # the fills.
+                    tp_ = trig[s, i]
+                    if not np.isfinite(tp_) or not (high[s, i] > tp_):
+                        continue
+                    if buy_limit > 0 and filled >= buy_limit:
+                        continue
+                    price = open_[s, i] if open_[s, i] > tp_ else tp_
+                    filled += 1
                 # ATR known before today's open = signal day's ATR (i - 1)
                 a_ref = atr[s, i - 1] if i > 0 else np.nan
                 if np.isfinite(stop_atr_mult):
@@ -868,6 +925,8 @@ def _nb_day_loop(
                 t_imp[n_tr] = imp
                 t_bars[n_tr] = row[s, i] - row[s, p_eday[q]]
                 t_reason[n_tr] = reason
+                if (px - p_epx[q]) * sh - slip - chg - imp > 0.0:
+                    profit_today = True
                 n_tr += 1
                 p_active[q] = False
                 in_pos[s] = -1
@@ -892,14 +951,22 @@ def _nb_day_loop(
 
         # ---- 4) ranked entries ---------------------------------------------
         free = M - n_open
+        if skip_profit_day and profit_today:
+            free = 0   # no new buys chosen on a day a trade closed in profit
         if free > 0:
             nc = 0
             cand = np.empty(n_syms, dtype=np.int64)
             cs = np.empty(n_syms, dtype=np.float64)
             for s in range(n_syms):
-                if in_pos[s] >= 0 or not has_bar[s, i] or not sig[s, i]:
+                if entry_at_trigger:
+                    # Orders for tomorrow: every stock with a live trigger.
+                    if in_pos[s] >= 0 or i + 1 >= n_days or not np.isfinite(trig[s, i + 1]):
+                        continue
+                    if exit_day[s] >= 0 and i - exit_day[s] < cooldown:
+                        continue
+                elif in_pos[s] >= 0 or not has_bar[s, i] or not sig[s, i]:
                     continue
-                if exit_day[s] >= 0 and i - exit_day[s] < cooldown:
+                elif exit_day[s] >= 0 and i - exit_day[s] < cooldown:
                     continue
                 cand[nc] = s
                 cs[nc] = -score[s, i]
@@ -912,14 +979,22 @@ def _nb_day_loop(
                     if p_active[q]:
                         s2 = p_sym[q]
                         eq_now += p_sh[q] * (close[s2, i] if has_bar[s2, i] else last_close[s2])
+                taken = 0
                 for kk in range(nc):
                     if n_open + n_pend >= M:
                         break
                     s = cand[order[kk]]
+                    if entry_at_trigger:
+                        pend[n_pend] = s      # buy-stop for tomorrow
+                        n_pend += 1
+                        continue
+                    if buy_limit > 0 and taken >= buy_limit:
+                        break   # max new buys a day
                     if not entry_at_close:
                         if i + 1 < n_days:
                             pend[n_pend] = s
                             n_pend += 1
+                            taken += 1
                         continue
                     price = close[s, i]
                     a_ref = atr[s, i]
@@ -968,6 +1043,7 @@ def _nb_day_loop(
                     in_pos[s] = slot
                     last_close[s] = price
                     n_open += 1
+                    taken += 1
 
         # ---- 5) mark to market ---------------------------------------------
         eq = cash
@@ -1030,6 +1106,7 @@ def backtest_universe(
     trailing_stop_pct: float | None = DEFAULT_TRAILING_STOP_PCT,
     trend_break_lookback: int = DEFAULT_TREND_BREAK_LOOKBACK,
     entry_at_close: bool = DEFAULT_ENTRY_AT_CLOSE,
+    entry_at_trigger: bool = False,
     capital_per_trade: float | None = DEFAULT_CAPITAL_PER_TRADE,
     disable_stop_loss: bool = DEFAULT_DISABLE_STOP_LOSS,
     stop_loss_mode: str = DEFAULT_STOP_LOSS_MODE,
@@ -1044,6 +1121,9 @@ def backtest_universe(
     slippage_bps: float = 0.0,
     reentry_cooldown_days: int = 3,
     max_hold_days: int = 0,
+    buy_limit: int = 0,
+    skip_profit_days: bool = False,
+    universe_file: str | None = None,
     scan_params: dict | None = None,
     risk_amount: float | None = None,
     progress_cb: Callable | None = None,
@@ -1078,6 +1158,13 @@ def backtest_universe(
         Trailing stop as % below high-since-entry (None = use stop_loss_pct).
     trend_break_lookback : int
         Bars used for trend-break exit (close below N-day low).
+    entry_at_trigger : bool
+        Buy-stop entry at the scan's trigger (CAR + Darvas: last week's
+        high). Each evening an order is placed for every stock whose trigger
+        is live tomorrow, ranked by that day's score; tomorrow it fills if
+        the high crosses the trigger, at the trigger or the open if it gaps
+        above. Buy Limit caps fills a day; Skip Profit Days skips the orders
+        on an evening a trade closed in profit. Overrides entry_at_close.
     entry_at_close : bool
         Enter at close of signal day (True) or next-bar open (False).
     capital_per_trade : float | None
@@ -1120,6 +1207,15 @@ def backtest_universe(
         Time exit: sell at the close once a trade has been held this many
         trading days (bars of that stock), if no other exit fired first.
         Default 0 = off.
+    buy_limit : int
+        Most new buys chosen on one day (best ranked first). Default 0 = no limit.
+    universe_file : str | None
+        Symbol list CSV in data/symbols to test instead of the market's own
+        universe (e.g. "nifty100.csv"). The market still sets the candles'
+        country and the benchmark. Default None = market universe.
+    skip_profit_days : bool
+        When True, no new buys are chosen on a day a trade closes in profit
+        (after costs); the next day's signals are used as normal. Default False.
     rank_by : str
         How to rank signals when more fire than free slots: "rs" (highest
         relative strength first), "rvol" (highest volume vs 20-day average
@@ -1222,8 +1318,13 @@ def backtest_universe(
     trend_break_lookback = int(trend_break_lookback or 0)
 
     # --- Data -------------------------------------------------------------------
-    full_candles = _load_market_candles(market, start_date, end_date,
-                                        check_splits=check_splits)
+    if universe_file:
+        full_candles = _load_market_candles(market, start_date, end_date,
+                                            check_splits=check_splits,
+                                            universe_file=universe_file)
+    else:
+        full_candles = _load_market_candles(market, start_date, end_date,
+                                            check_splits=check_splits)
     if not full_candles:
         return _empty_result(market, scan, start_date, end_date, initial_capital,
                              reason="no candle data for market in range")
@@ -1259,6 +1360,9 @@ def backtest_universe(
     ROW = np.zeros((n_syms, n_days), dtype=np.int64)
     PREV0 = np.full(n_syms, np.nan)
     ATR = np.full((n_syms, n_days), np.nan)
+    TRIG = np.full((n_syms, n_days), np.nan)
+    if entry_at_trigger:
+        entry_at_close = False
 
     for si, ticker in enumerate(sym_list):
         full_df = full_candles[ticker]
@@ -1295,6 +1399,10 @@ def backtest_universe(
         C[si, ok] = ind["close"].to_numpy(dtype=float)[p]
         HB[si, ok] = True
         SIG[si, ok] = sig_full[p]
+        if entry_at_trigger:
+            if "car_live_trigger" not in ind.columns:
+                raise ValueError("Entry 'At trigger' needs a scan with a trigger (CAR + Darvas).")
+            TRIG[si, ok] = ind["car_live_trigger"].to_numpy(dtype=float)[p]
         if rank_by == "rs":
             sc = ind["rs_pct"].to_numpy(dtype=float)[p]
         elif rank_by == "rvol":
@@ -1336,10 +1444,12 @@ def backtest_universe(
     cap = float(capital_per_trade) if capital_per_trade and capital_per_trade > 0 else -1.0
     n_tr, cash, cash_g = _nb_day_loop(
         O, H, L, C, HB, SIG, SCORE, TB, ADV, ROW, PREV0, ATR,
+        TRIG, bool(entry_at_trigger),
         initial_capital, max_concurrent, bool(compound),
         stop_pct if stop_pct else np.nan, trail_pct if trail_pct else np.nan, tp if tp else np.nan,
         stop_atr if stop_atr else np.nan, trail_atr if trail_atr else np.nan,
         bool(entry_at_close), int(reentry_cooldown_days or 0), int(max_hold_days or 0),
+        int(buy_limit or 0), bool(skip_profit_days),
         cost_rate, slip_rate, chg_rate, slippage_bps, impact_cap,
         sizing_mode == "risk_based", risk_mode,
         float(risk_amount) if risk_amount else np.nan, rpt, cap,
@@ -1461,6 +1571,7 @@ def backtest_universe(
         "effective_trailing_atr_mult": trail_atr,
         "atr_period": atr_period,
         "entry_at_close": bool(entry_at_close),
+        "entry_at_trigger": bool(entry_at_trigger),
         "rank_by": rank_by,
         "open_positions": open_positions,
         "metrics": metrics,
@@ -1675,6 +1786,14 @@ def main(argv: list[str] | None = None) -> int:
                         help="Trend-break exit lookback in bars (default: 20)")
     parser.add_argument("--max-hold-days", type=int, default=0,
                         help="Sell at the close after N trading days held (default: 0 = off)")
+    parser.add_argument("--entry-at-trigger", action="store_true",
+                        help="Buy-stop entry at the scan trigger (CAR + Darvas)")
+    parser.add_argument("--universe", default=None,
+                        help="Symbol list CSV in data/symbols to test instead of the market universe")
+    parser.add_argument("--buy-limit", type=int, default=0,
+                        help="Most new buys a day (default: 0 = no limit)")
+    parser.add_argument("--skip-profit-days", action="store_true",
+                        help="No new buys on a day a trade closes in profit")
     parser.add_argument("--entry-at-close", action="store_true", default=DEFAULT_ENTRY_AT_CLOSE,
                         help="Enter at close of signal day (default: next-bar open)")
     parser.add_argument("--entry-at-open", action="store_true",
@@ -1702,6 +1821,10 @@ def main(argv: list[str] | None = None) -> int:
         capital_per_trade=args.capital_per_trade,
         trend_break_lookback=args.trend_break_lookback,
         max_hold_days=args.max_hold_days,
+        buy_limit=args.buy_limit,
+        universe_file=args.universe,
+        entry_at_trigger=args.entry_at_trigger,
+        skip_profit_days=args.skip_profit_days,
         entry_at_close=entry_at_close,
         disable_stop_loss=args.disable_stop_loss,
         stop_loss_mode=args.stop_loss_mode,

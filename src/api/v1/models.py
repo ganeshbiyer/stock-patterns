@@ -165,6 +165,10 @@ class BacktestRunRequest(BaseModel):
     slippage_bps: float = 0.0
     reentry_cooldown_days: int = 3
     max_hold_days: int = 0
+    buy_limit: int = 0
+    skip_profit_days: bool = False
+    universe_file: str | None = None
+    entry_at_trigger: bool = False
     scan_criteria: dict | None = None
     rank_by: str = "rs"
     compound: bool = False
