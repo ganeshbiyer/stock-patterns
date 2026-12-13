@@ -3013,3 +3013,24 @@ body.navy ::-webkit-scrollbar-thumb { background: #1f3a60; }
 .setup-steps .det { display: block; font-size: 0.74rem; color: var(--muted-dark); word-break: break-word; }
 .setup-steps li.failed .det { color: #e34948; white-space: pre-wrap; }
 .setup-done { margin-top: 12px; font-size: 0.85rem; color: #1baf7a; display: flex; align-items: center; gap: 12px; }
+
+/* Market > Breadth: on short screens (13" laptops, Windows scaling) the stat
+   cards used to fill the panel and squeeze the per-symbol list to nothing.
+   There the cards are compact and the whole breadth panel scrolls as one
+   page (cards scroll away, the list follows). Tall screens keep fixed cards
+   with the list scrolling under them. */
+#breadth-stats {
+  padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px; margin-bottom: 16px; flex-shrink: 0;
+}
+@media (max-height: 900px), (max-width: 1400px) {
+  #breadth-stats { padding: 10px 16px; gap: 8px; margin-bottom: 6px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  #breadth-stats .stat-card { padding: 6px 10px; }
+  #breadth-stats .stat-value { font-size: 1.15rem; line-height: 1.25; }
+  #breadth-stats .stat-label, #breadth-stats .stat-sub { font-size: 0.7rem; }
+  #breadth-stats .stat-sub { margin-top: 1px; }
+}
+@media (max-height: 900px) {
+  #market-panel-breadth.active { overflow-y: auto; }
+  #breadth-detail-wrap { flex: none !important; min-height: auto !important; overflow: visible !important; }
+}

@@ -54,6 +54,7 @@ see <strong>FEATURES.md</strong>.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/stock-patterns</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./run.sh</span>                 <span class="co"># or: .venv/bin/python serve.py 8081</span></span></code></pre></div>
+<p>On Windows, double-click <code>run.bat</code> (or run <code>run.bat</code> in a Command Prompt). It creates <code>.venv</code>, installs the requirements and starts the server the same way.</p>
 <p>Open <strong>http://localhost:8081</strong> in your browser.</p>
 <ul>
 <li><strong>Data folder.</strong> On first launch the Setup page opens
@@ -62,7 +63,7 @@ you want the data elsewhere. The choice is saved in
 <code>&lt;app folder&gt;/.data_dir</code>, so each copy of the app keeps its own
 data. To override it, set <code>STOCKPATTERNS_DATA_DIR</code>.</li>
 <li><strong>Installing packages.</strong> Use
-<code>.venv/bin/python -m pip install …</code>. The venv's
+<code>.venv/bin/python -m pip install …</code> (Windows: <code>.venv\Scripts\python -m pip install …</code>). The venv's
 <code>pip</code> script points at an old path, so don't call it
 directly.</li>
 <li><strong>After updating Python files</strong> (anything under

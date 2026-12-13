@@ -37,6 +37,17 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+# Windows: make this process and every script it starts read and write UTF-8
+# (the console default there is cp1252, which breaks on non-ASCII text).
+os.environ.setdefault("PYTHONUTF8", "1")
+os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+if os.name == "nt":
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(errors="replace")
+        except Exception:
+            pass
+
 import pandas as pd
 import holidays
 
@@ -1462,6 +1473,7 @@ class Handler(BaseHTTPRequestHandler):
                     text=True,
                     cwd=str(ROOT),
                     timeout=900,  # 15 min max
+                    encoding="utf-8", errors="replace",
                 )
                 output = result.stdout + ("\n--- STDERR ---\n" + result.stderr if result.stderr else "")
                 resp = {
@@ -2101,6 +2113,14 @@ def _restart_server() -> None:
     print("[stockpatterns] data folder changed; restarting server")
     sys.stdout.flush()
     try:
+        if os.name == "nt":
+            # Windows has no real exec. Under run.bat, exit with code 3 and the
+            # launcher starts the server again in the same window; otherwise
+            # start a fresh copy and exit.
+            if os.environ.get("STOCKPATTERNS_LAUNCHER") == "run.bat":
+                os._exit(3)
+            subprocess.Popen([sys.executable, *sys.argv], cwd=os.getcwd())
+            os._exit(0)
         os.execv(sys.executable, [sys.executable, *sys.argv])
     except Exception as exc:
         print(f"[stockpatterns] restart failed ({exc}); please restart serve.py")

@@ -58,7 +58,7 @@ def _run_util(script: str, args: list[str]) -> dict:
     """Run a utilities/ script, echo its output, return its RESULT json."""
     cmd = [sys.executable, str(UTIL / script), *args]
     print(f"[candles] running {script} {' '.join(args)}", flush=True)
-    r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(SRC.parent))
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(SRC.parent), encoding="utf-8", errors="replace")
     print(r.stdout[-6000:], flush=True)
     if r.stderr:
         print(r.stderr[-3000:], file=sys.stderr, flush=True)

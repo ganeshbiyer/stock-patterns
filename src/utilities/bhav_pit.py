@@ -68,7 +68,7 @@ def load_etf_symbols(data_dir: Path, max_age_days: int = 30) -> set:
                               "(KHTML, like Gecko) Chrome/120 Safari/537.36"})
             if r.status_code == 200 and r.text.lstrip().lower().startswith("symbol"):
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(r.text)
+                path.write_text(r.text, encoding="utf-8")
         except Exception as exc:
             print(f"[bhav] ETF list download failed ({exc}); using cache/pattern")
     out = set()
@@ -82,7 +82,7 @@ def load_etf_symbols(data_dir: Path, max_age_days: int = 30) -> set:
     cfg = data_dir / "config" / "bhav.json"
     if cfg.exists():
         try:
-            out |= {str(x).strip().upper() for x in (json.loads(cfg.read_text()) or {}).get("exclude_symbols") or []}
+            out |= {str(x).strip().upper() for x in (json.loads(cfg.read_text(encoding="utf-8")) or {}).get("exclude_symbols") or []}
         except Exception:
             pass
     return out
@@ -653,7 +653,7 @@ def full_build(bhav_dir: Path, data_dir: Path, tops=(500, 150), window=60, tol=0
         old = u / "corporate_actions_detected.csv"
         if old.exists():
             old.unlink()
-        (u / ".bhav_built").write_text(pd.Timestamp.now().isoformat())
+        (u / ".bhav_built").write_text(pd.Timestamp.now().isoformat(), encoding="utf-8")
         n_ca = len(app)
         print(f"[bhav] wrote {df['SYMBOL'].nunique()} candle files, {n_ca} splits/bonuses applied, "
               f"{len(skip)} skipped, {len(gaps)} unexplained 40%+ moves logged")
@@ -681,7 +681,7 @@ def _index_map(data_dir: Path) -> dict:
         import json
         cfg = Path(data_dir) / "config" / "bhav.json"
         if cfg.exists():
-            m.update((json.loads(cfg.read_text()) or {}).get("index_map") or {})
+            m.update((json.loads(cfg.read_text(encoding="utf-8")) or {}).get("index_map") or {})
     except Exception:
         pass
     return m
@@ -699,7 +699,7 @@ def _index_day(bhav_dir: Path, d: pd.Timestamp) -> pd.DataFrame | None:
         if r.status_code != 200 or not r.text.startswith("Index Name"):
             return None
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(r.text)
+        cache.write_text(r.text, encoding="utf-8")
     try:
         df = pd.read_csv(cache)
     except Exception:
@@ -833,7 +833,7 @@ def main(argv=None):
         cfg = Path(a.data_dir) / "config" / "bhav.json"
         if not a.bhav_dir and cfg.exists():
             try:
-                a.bhav_dir = (json.loads(cfg.read_text()) or {}).get("bhav_dir")
+                a.bhav_dir = (json.loads(cfg.read_text(encoding="utf-8")) or {}).get("bhav_dir")
             except Exception:
                 pass
         a.bhav_dir = a.bhav_dir or str(Path(a.data_dir) / "bhav_copy")

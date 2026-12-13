@@ -272,6 +272,7 @@ class JobService:
                                 text=True,
                                 cwd=str(self.root),
                                 timeout=3600,  # 60 min max per step (bhavcopy / S&P 500 builds)
+                                encoding="utf-8", errors="replace",
                             )
                         finally:
                             if step_name == "scan":

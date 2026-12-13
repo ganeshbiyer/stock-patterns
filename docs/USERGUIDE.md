@@ -13,10 +13,12 @@ cd ~/stock-patterns
 ./run.sh                 # or: .venv/bin/python serve.py 8081
 ```
 
+On Windows, double-click `run.bat` (or run `run.bat` in a Command Prompt). It creates `.venv`, installs the requirements and starts the server the same way.
+
 Open **http://localhost:8081** in your browser.
 
 - **Data folder.** On first launch the Setup page opens with `<app folder>/data` as the data folder; change it there if you want the data elsewhere. The choice is saved in `<app folder>/.data_dir`, so each copy of the app keeps its own data. To override it, set `STOCKPATTERNS_DATA_DIR`.
-- **Installing packages.** Use `.venv/bin/python -m pip install …`. The venv's `pip` script points at an old path, so don't call it directly.
+- **Installing packages.** Use `.venv/bin/python -m pip install …` (Windows: `.venv\Scripts\python -m pip install …`). The venv's `pip` script points at an old path, so don't call it directly.
 - **After updating Python files** (anything under `src/` or `serve.py`), stop and restart `serve.py`.
 - **After updating `dashboard.js` or `dashboard.css`**, hard refresh the browser (Ctrl+Shift+R).
 

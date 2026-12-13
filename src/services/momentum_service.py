@@ -251,6 +251,7 @@ class MomentumService:
                     text=True,
                     cwd=str(self.root),
                     timeout=900,
+                    encoding="utf-8", errors="replace",
                 )
             finally:
                 self.scan_lock.release()

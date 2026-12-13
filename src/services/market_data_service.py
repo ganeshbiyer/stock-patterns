@@ -465,6 +465,7 @@ class MarketDataService:
                     text=True,
                     cwd=str(self.root),
                     timeout=3600,  # bhavcopy / S&P 500 first builds can take a while
+                    encoding="utf-8", errors="replace",
                 )
                 output = result.stdout + ("\n--- STDERR ---\n" + result.stderr if result.stderr else "")
                 summary: dict = {}
@@ -549,7 +550,7 @@ class MarketDataService:
             if changes.exists():
                 cmd += ["--symbol-changes", str(changes)]
             try:
-                r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(self.root), timeout=3600)
+                r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(self.root), timeout=3600, encoding="utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 return {"ok": False, "error": "Bhavcopy update timed out (>60 min)", "status": 504}
             result = {}
@@ -581,7 +582,7 @@ class MarketDataService:
             if force:
                 cmd.append("--force")
             try:
-                r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(self.root), timeout=3600)
+                r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(self.root), timeout=3600, encoding="utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 return {"ok": False, "error": "US S&P 500 update timed out (>60 min)", "status": 504}
             result = {}

@@ -1,0 +1,4 @@
+# Keep line endings right on every OS
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.py  text eol=lf

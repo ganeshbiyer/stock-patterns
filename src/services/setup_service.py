@@ -316,7 +316,7 @@ class SetupService:
         env = dict(os.environ, STOCKPATTERNS_DATA_DIR=str(self.data_dir), PYTHONUNBUFFERED="1")
         proc = subprocess.Popen([sys.executable, "-u", *args], cwd=str(self.root), env=env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                bufsize=1)
+                                bufsize=1, encoding="utf-8", errors="replace")
         self._proc = proc
         tail: list[str] = []
         assert proc.stdout is not None

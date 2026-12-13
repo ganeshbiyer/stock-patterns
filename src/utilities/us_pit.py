@@ -77,7 +77,7 @@ def download_source(data_dir: Path, force: bool = False) -> dict:
     src = Path(data_dir) / "universe" / SRC_DIR
     src.mkdir(parents=True, exist_ok=True)
     meta_p = src / META
-    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
+    meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
     sess = requests.Session()
     sess.headers["User-Agent"] = "Patterns/us_pit"
     changed = []
@@ -94,7 +94,7 @@ def download_source(data_dir: Path, force: bool = False) -> dict:
         meta[name] = stamp
         changed.append(name)
         print(f"[us_pit] downloaded {name} ({(src / name).stat().st_size / 1e6:.1f} MB)")
-    meta_p.write_text(json.dumps(meta, indent=1))
+    meta_p.write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return {"changed": bool(changed), "files": changed}
 
 
@@ -228,7 +228,7 @@ def build(data_dir: Path, start: str = DEFAULT_START, src_dir: Path | None = Non
     cur = set(uni.loc[uni["date"] == last, "symbol"])
     sp = data / "symbols" / "sp500.csv"
     listed = set(pd.read_csv(sp)["Symbol"].astype(str)) if sp.exists() else set()
-    (u / MARKER).write_text(pd.Timestamp.now().isoformat())
+    (u / MARKER).write_text(pd.Timestamp.now().isoformat(), encoding="utf-8")
     res = {
         "ok": True, "first_build": first, "backup": backup,
         "symbols": n, "past_members": int(px["ticker"].nunique() - iv.loc[iv["end"].isna(), "ticker"].nunique()),
