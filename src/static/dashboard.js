@@ -2389,18 +2389,34 @@ function openDownloadCandleModal() {
   if (!marketsLists || marketsLists.length === 0) {
     if (emptyEl) emptyEl.style.display = 'block';
   } else {
+    // Candles come from a source, not a tab: every India market is built from
+    // NSE bhavcopy (all stocks and ETFs), so India is one row. US S&P 500 comes
+    // from sp500-data; any other US list is downloaded from Yahoo per list.
+    const rows = [];
+    const india = marketsLists.filter(m => String(m.country || '').toLowerCase() === 'india');
+    if (india.length) {
+      rows.push({ id: 'india', names: india.map(m => m.name), title: 'India: all NSE stocks and ETFs',
+                  sub: 'NSE bhavcopy + India benchmarks · used by ' + india.map(m => m.name).join(', ') });
+    }
     for (const m of marketsLists) {
+      if (india.includes(m)) continue;
+      const pit = String(m.universe || '').toLowerCase() === 'sp500.csv';
+      rows.push({ id: m.name, names: [m.name], title: m.name,
+                  sub: (m.country || '') + ' · ' + (pit ? 'S&P 500 history (sp500-data)' : 'Yahoo · ' + (m.universe || '')) });
+    }
+    for (const r of rows) {
       const row = document.createElement('div');
       row.style.display = 'flex';
       row.style.alignItems = 'center';
       row.style.gap = '12px';
       row.style.padding = '10px 12px';
       row.style.borderBottom = '1px solid var(--border-light)';
+      const id = 'dcb-' + escapeJsString(r.id);
       row.innerHTML =
-        '<input type="checkbox" id="dcb-' + escapeJsString(m.name) + '" value="' + escapeJsString(m.name) + '" style="width:18px;height:18px;cursor:pointer;">' +
-        '<label for="dcb-' + escapeJsString(m.name) + '" style="cursor:pointer;user-select:none;display:flex;flex-direction:column;flex:1;">' +
-        '<span style="font-weight:500;color:var(--text);font-size:0.9rem;">' + escapeHtml(m.name || '') + '</span>' +
-        '<span style="font-size:0.75rem;color:var(--muted-dark);text-transform:uppercase;letter-spacing:0.4px;">' + escapeHtml(m.country || '') + '  ·  ' + escapeHtml(m.universe || '') + '</span>' +
+        '<input type="checkbox" id="' + id + '" value="' + escapeHtml(JSON.stringify(r.names)) + '" style="width:18px;height:18px;cursor:pointer;">' +
+        '<label for="' + id + '" style="cursor:pointer;user-select:none;display:flex;flex-direction:column;flex:1;">' +
+        '<span style="font-weight:500;color:var(--text);font-size:0.9rem;">' + escapeHtml(r.title) + '</span>' +
+        '<span style="font-size:0.75rem;color:var(--muted-dark);letter-spacing:0.2px;">' + escapeHtml(r.sub) + '</span>' +
         '</label>';
       listEl.appendChild(row);
     }
@@ -2425,7 +2441,7 @@ async function downloadSelectedCandles() {
 
   const checked = [];
   for (const cb of listEl.querySelectorAll('input[type="checkbox"]:checked')) {
-    checked.push(cb.value);
+    try { checked.push(...JSON.parse(cb.value)); } catch (_) { checked.push(cb.value); }
   }
 
   if (checked.length === 0) {
@@ -3028,6 +3044,8 @@ async function showPage(pageId) {
     await loadMarkets();
     await loadBenchmarks();
     renderBenchmarkTable();
+    await loadUniverseMappings();
+    renderUniverseMappingTable();
   } else if (pageId === 'momentum') {
     await loadMarkets();
     await loadScannerListAssignments();
@@ -3334,7 +3352,7 @@ function renderMarketsTable() {
       <td style="padding: 6px 8px; text-align: center;"><input type="number" min="1" max="${marketsLists.length}" step="1" value="${m.seq}" title="Tab order: type a new position" onchange="setMarketSeq('${escapeJsString(m.name)}', this.value)" style="width: 52px; padding: 4px 6px; text-align: center; background: var(--input-bg, transparent); color: var(--text); border: 1px solid var(--border-light); border-radius: 6px;"></td>
       <td style="padding: 10px 12px; color: var(--text);">${escapeHtml(m.country || '')}</td>
       <td style="padding: 10px 12px; color: var(--text); font-weight: 500;">${escapeHtml(m.name || '')}</td>
-      <td style="padding: 10px 12px; color: var(--text); font-family: monospace; font-size: 0.875rem;">${escapeHtml(m.benchmark || '—')}</td>
+      <td style="padding: 10px 12px; color: var(--text); font-family: monospace; font-size: 0.875rem;">${escapeHtml(m.mappedBenchmark || m.benchmark || '—')}</td>
       <td style="padding: 10px 12px; color: var(--text); font-family: monospace; font-size: 0.875rem;">${escapeHtml(m.universe || '')}</td>
       <td style="padding: 10px 8px; text-align: center; color: var(--muted); font-size: 0.875rem;">${showNewsChecked ? 'Y' : 'N'}</td>
       <td style="padding: 10px 8px; text-align: center; color: var(--muted); font-size: 0.875rem;">${showSectorChecked ? 'Y' : 'N'}</td>
@@ -3543,7 +3561,7 @@ function populateBenchmarkOptions(selectEl, country) {
   const currentValue = selectEl.value;
   selectEl.innerHTML = '<option value="">(default benchmark)</option>';
   for (const b of (benchmarkLists || [])) {
-    if (country && marketCountry(b.market) !== country) continue;
+    if (country && b.market && marketCountry(b.market) !== country) continue;
     selectEl.innerHTML += '<option value="' + escapeHtml(b.ticker) + '"' + (currentValue === b.ticker ? ' selected' : '') + '>' + escapeHtml(b.ticker) + ' — ' + escapeHtml(b.name) + '</option>';
   }
 }
@@ -3607,7 +3625,7 @@ function saveMarketFromModal() {
       return;
     }
   }
-  marketsLists.push({ country, name, universe, benchmark, showNews: showNewsChecked, showSectorData: showSectorChecked, showFundamentals: showFundChecked, showInScanners: showInScannersChecked });
+  marketsLists.push({ country, name, universe, showNews: showNewsChecked, showSectorData: showSectorChecked, showFundamentals: showFundChecked, showInScanners: showInScannersChecked });
   if (countryInput) countryInput.value = '';
   if (nameInput) nameInput.value = '';
   if (universeSelect) universeSelect.value = '';
@@ -3687,7 +3705,6 @@ function updateMarketFromModal() {
   m.country = country;
   m.name = name;
   m.universe = universe;
-  m.benchmark = benchmark;
   m.showNews = showNewsChecked;
   m.showSectorData = showSectorChecked;
   m.showFundamentals = showFundChecked;
@@ -3925,6 +3942,78 @@ async function saveDownloadUniverse() {
   }
 }
 
+// ============ Universe Mapping (stock list -> benchmark) ============
+
+let universeMappings = [];  // [{universe, benchmark}] from GET /universe-benchmarks
+
+async function loadUniverseMappings() {
+  try {
+    const res = await fetch('/universe-benchmarks');
+    const data = await res.json();
+    universeMappings = (data && data.ok && Array.isArray(data.mappings)) ? data.mappings : [];
+  } catch (e) {
+    console.warn('Could not load universe mappings:', e.message);
+    universeMappings = [];
+  }
+}
+
+function renderUniverseMappingTable() {
+  const tbody = document.getElementById('universe-map-body');
+  if (!tbody) return;
+  const mapOf = {};
+  for (const m of universeMappings) mapOf[String(m.universe || '').toLowerCase()] = m.benchmark;
+  const lists = (symbolLists || []).slice();
+  // Keep mapped lists whose CSV is gone, so they can be cleared.
+  for (const m of universeMappings) {
+    if (!lists.some(l => l.file.toLowerCase() === String(m.universe).toLowerCase())) lists.push({ file: m.universe, name: m.universe, count: 0 });
+  }
+  tbody.innerHTML = '';
+  for (const l of lists) {
+    const cur = mapOf[l.file.toLowerCase()] || '';
+    const usedBy = (marketsLists || []).filter(m => String(m.universe || '').toLowerCase() === l.file.toLowerCase()).map(m => m.name);
+    let opts = '<option value="">(not mapped: ^NSEI / ^GSPC)</option>';
+    let found = !cur;
+    for (const b of (benchmarkLists || [])) {
+      if (b.ticker === cur) found = true;
+      opts += '<option value="' + escapeHtml(b.ticker) + '"' + (b.ticker === cur ? ' selected' : '') + '>' + escapeHtml(b.ticker + ' — ' + (b.name || '')) + '</option>';
+    }
+    if (!found) opts += '<option value="' + escapeHtml(cur) + '" selected>' + escapeHtml(cur) + ' (not in Benchmark list)</option>';
+    const row = document.createElement('tr');
+    row.style.borderBottom = '1px solid var(--border-light)';
+    row.innerHTML = `
+      <td style="padding: 8px 12px; color: var(--text); font-family: monospace; font-size: 0.875rem;">${escapeHtml(l.file)}</td>
+      <td style="padding: 8px 12px; text-align: right; color: var(--muted);">${l.count || '—'}</td>
+      <td style="padding: 6px 12px;"><select class="settings-select" style="width: 100%;" onchange="setUniverseBenchmark('${escapeJsString(l.file)}', this.value)">${opts}</select></td>
+      <td style="padding: 8px 12px; color: var(--muted); font-size: 0.85rem;">${escapeHtml(usedBy.join(', ') || '—')}</td>
+    `;
+    tbody.appendChild(row);
+  }
+}
+
+async function setUniverseBenchmark(file, ticker) {
+  universeMappings = universeMappings.filter(m => String(m.universe).toLowerCase() !== String(file).toLowerCase());
+  if (ticker) universeMappings.push({ universe: file, benchmark: ticker });
+  const status = document.getElementById('universe-map-status');
+  try {
+    const res = await fetch('/save-universe-benchmarks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mappings: universeMappings }),
+    });
+    const result = await res.json();
+    if (result.ok) {
+      universeMappings = result.mappings || universeMappings;
+      if (status) { status.textContent = file + (ticker ? ' → ' + ticker : ' unmapped') + '. Saved.'; status.style.color = '#1baf7a'; }
+      await loadMarkets();  // refresh the Markets Config benchmark column
+    } else if (status) {
+      status.textContent = 'Save failed: ' + (result.error || 'unknown'); status.style.color = '#e34948';
+    }
+  } catch (e) {
+    if (status) { status.textContent = 'Save error: ' + e.message; status.style.color = '#e34948'; }
+  }
+  renderUniverseMappingTable();
+}
+
 // ============ Benchmark Config ============
 
 async function renderBenchmarkTable() {
@@ -3943,7 +4032,6 @@ async function renderBenchmarkTable() {
     row.innerHTML = `
       <td style="padding: 10px 12px; color: var(--text); font-weight: 500; font-family: monospace; font-size: 0.875rem;">${escapeHtml(b.ticker || '')}</td>
       <td style="padding: 10px 12px; color: var(--text);">${escapeHtml(b.name || '')}</td>
-      <td style="padding: 10px 12px; color: var(--text);">${escapeHtml(b.market || '')}</td>
       <td style="padding: 10px 12px; text-align: right;">
         <button class="icon-btn" onclick="editBenchmark('${escapeJsString(b.ticker)}')" title="Edit" style="background:none;border:none;cursor:pointer;color:var(--accent);padding:2px 6px; font-size: 1.2rem;">✎</button>
         <button class="icon-btn" onclick="deleteBenchmark('${escapeJsString(b.ticker)}')" title="Delete" style="background:none;border:none;cursor:pointer;color:#e34948;padding:2px 6px; font-size: 1.2rem;">🗑</button>
@@ -3956,11 +4044,9 @@ async function renderBenchmarkTable() {
 function addBenchmark() {
   const tickerInput = document.getElementById('bm-new-ticker');
   const nameInput = document.getElementById('bm-new-name');
-  const marketSelect = document.getElementById('bm-new-market');
   const status = document.getElementById('bm-add-status');
   const ticker = (tickerInput && tickerInput.value) ? tickerInput.value.trim() : '';
   const name = (nameInput && nameInput.value) ? nameInput.value.trim() : '';
-  const market = (marketSelect && marketSelect.value) ? marketSelect.value : '';
   if (!ticker || !name) {
     if (status) { status.textContent = 'Ticker and name are required.'; status.style.color = '#e34948'; }
     return;
@@ -3972,7 +4058,7 @@ function addBenchmark() {
       return;
     }
   }
-  benchmarkLists.push({ ticker, name, market });
+  benchmarkLists.push({ ticker, name });
   if (tickerInput) tickerInput.value = '';
   if (nameInput) nameInput.value = '';
   renderBenchmarkTable();
@@ -9946,6 +10032,38 @@ async function loadSentiment() {
   }
 }
 
+// Markets → Fundamentals: download fundamentals for one market's universe,
+// skipping stocks already on disk (only the missing ones are fetched).
+async function downloadMarketFundamentals(market, btn) {
+  const isUS = String(marketCountry(market) || '').toLowerCase() === 'us';
+  const url = isUS ? '/download-us-fundamentals' : '/download-indian-fundamentals';
+  const label = market + ' fundamentals';
+  if (btn) { btn.disabled = true; btn.textContent = 'Downloading…'; }
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ market: market, max_age_days: null }),
+    });
+    const result = await res.json();
+    if (!(result.ok && result.job_id)) {
+      setFooterStatus(label + ' failed: ' + (result.error || ('HTTP ' + res.status)), '#e34948');
+      if (btn) { btn.disabled = false; btn.textContent = 'Download missing'; }
+      return;
+    }
+    pollFundamentalsJob(result.job_id, label, '#2a78d6', (job) => {
+      const r = (job && job.result) || {};
+      const ok = job && job.status === 'done';
+      setFooterStatus(ok ? `${label}: ${r.scraped || 0} downloaded, ${r.skipped || 0} already there, ${r.failed || 0} failed`
+                         : `${label} FAILED: ${(job && job.error) || 'unknown error'}`, ok ? '#1baf7a' : '#e34948');
+      if (marketTabMarket === market) loadFundamentals();
+    });
+  } catch (e) {
+    setFooterStatus(label + ' error: ' + e.message, '#e34948');
+    if (btn) { btn.disabled = false; btn.textContent = 'Download missing'; }
+  }
+}
+
 async function loadFundamentals() {
   const listEl = document.getElementById('fundamentals-list');
   const detailEl = document.getElementById('fundamentals-detail');
@@ -9970,9 +10088,23 @@ async function loadFundamentals() {
       symbols = symbols.filter(s => String(s.symbol).toUpperCase().startsWith(marketSearchTicker.toUpperCase()));
     }
 
-    // Update subtitle with count.
+    // Update subtitle with count, plus a download button when stocks of this
+    // tab's universe have no fundamentals yet (e.g. a newly added market).
     if (subtitleEl) {
-      subtitleEl.textContent = symbols.length + ' symbol' + (symbols.length !== 1 ? 's' : '');
+      const uc = result.universe_count;
+      const have = (result.symbols || []).length;
+      let txt = symbols.length + ' symbol' + (symbols.length !== 1 ? 's' : '');
+      if (uc && !marketSearchTicker) txt = have + ' of ' + uc + ' symbols';
+      subtitleEl.textContent = txt;
+      if (uc && have < uc) {
+        const b = document.createElement('button');
+        b.className = 'filter-btn';
+        b.style.cssText = 'margin-left:8px;padding:2px 8px;font-size:0.68rem;';
+        b.textContent = 'Download missing (' + (uc - have) + ')';
+        b.title = 'Download fundamentals for the ' + (uc - have) + ' stocks of ' + marketTabMarket + ' that have none yet. Progress shows in the status bar.';
+        b.onclick = () => downloadMarketFundamentals(marketTabMarket, b);
+        subtitleEl.appendChild(b);
+      }
     }
 
     if (symbols.length === 0) {
@@ -11110,7 +11242,7 @@ function applyBacktestState(state) {
   if (state.reentry_cooldown_days != null && state.reentry_cooldown_days !== '') set('bt-reentry-cooldown', state.reentry_cooldown_days);
   if (state.max_hold_days != null && state.max_hold_days !== '') set('bt-max-hold', state.max_hold_days);
   if (state.buy_limit != null && state.buy_limit !== '') set('bt-buy-limit', state.buy_limit);
-  if (state.universe_file != null) setBtUniverse(state.universe_file);
+  setBtUniverse(state.universe_file || '');
   if (state.skip_profit_days != null && state.skip_profit_days !== '') set('bt-skip-profit', String(state.skip_profit_days));
   if (state.compound != null && state.compound !== '') set('bt-compound', String(state.compound));
   if (state.check_splits != null && state.check_splits !== '') set('bt-check-splits', String(state.check_splits));
@@ -11443,7 +11575,11 @@ function updateSidebar() {
   const capitalPerTradeInput = document.getElementById('bt-capital-per-trade').value;
   const capitalPerTrade = capitalPerTradeInput ? parseFloat(capitalPerTradeInput) : null;
   const capitalDeployed = capitalPerTrade && capitalPerTrade > 0 ? capitalPerTrade : (capital / maxConcurrent);
-  const isIndian = (document.getElementById('bt-market') && String(document.getElementById('bt-market').value).toLowerCase().includes('nse'));
+  const isIndian = (() => {
+    const mv = document.getElementById('bt-market') ? String(document.getElementById('bt-market').value) : '';
+    const c = (typeof marketCountry === 'function') ? marketCountry(mv) : '';
+    return c ? String(c).toLowerCase() === 'india' : mv.toLowerCase().includes('nse');
+  })();
   let qtyHtml = '';
   if (sizingMode === 'equal_weight') {
     // No risk sizing → Qty = Capital deployed ÷ Entry price
@@ -11609,14 +11745,34 @@ function updateSidebar() {
   container.innerHTML = html;
 }
 
-// Backtest Universe dropdown: "Market default" plus every symbol list CSV
-// (GET /symbol-lists). A value set before the list loads is kept and applied
-// once the options exist.
+// Backtest Universe dropdown: every symbol list CSV (GET /symbol-lists).
+// There is no Market dropdown any more: the (hidden) bt-market follows the
+// list picked here (btMarketForUniverse). A value set before the list loads
+// is kept and applied once the options exist.
+function btMarketForUniverse(file) {
+  const all = marketsLists || [];
+  const scannable = all.filter(m => m.showInScanners !== false);
+  const f = String(file || '').toLowerCase();
+  const own = scannable.find(m => String(m.universe || '').toLowerCase() === f)
+           || all.find(m => String(m.universe || '').toLowerCase() === f);
+  if (own) return own.name;
+  const us = /^(sp|us[_-]|nasdaq|russell|dow|nyse)/i.test(f);
+  const byCountry = scannable.find(m => String(m.country || '').toLowerCase() === (us ? 'us' : 'india'));
+  return byCountry ? byCountry.name : '';
+}
+
+function btUniverseOfMarket(market) {
+  const m = (marketsLists || []).find(x => x.name === market);
+  return m ? (m.universe || '') : '';
+}
+
 function setBtUniverse(file) {
   const sel = document.getElementById('bt-universe');
   if (!sel) return;
+  const mSel = document.getElementById('bt-market');
+  if (!file) file = btUniverseOfMarket(mSel ? mSel.value : '');  // old runs: the market's own list
   sel.dataset.want = file || '';
-  if (!file) { sel.value = ''; return; }
+  if (!file) return;
   if (![...sel.options].some(o => o.value === file)) {
     const o = document.createElement('option');
     o.value = file;
@@ -11624,26 +11780,53 @@ function setBtUniverse(file) {
     sel.appendChild(o);
   }
   sel.value = file;
+  syncBtMarketToUniverse(false);
+}
+
+// Point the hidden market at the picked list. fire=true runs the market's
+// change handlers (criteria, last run for this market) like a user pick did.
+function syncBtMarketToUniverse(fire) {
+  const sel = document.getElementById('bt-universe');
+  const mSel = document.getElementById('bt-market');
+  if (!sel || !mSel || !sel.value) return;
+  const mk = btMarketForUniverse(sel.value);
+  if (!mk || mk === mSel.value) return;
+  if (![...mSel.options].some(o => o.value === mk)) {
+    const o = document.createElement('option'); o.value = mk; o.textContent = mk; mSel.appendChild(o);
+  }
+  mSel.value = mk;
+  if (fire) mSel.dispatchEvent(new Event('change'));
 }
 
 async function loadBtUniverseOptions() {
   const sel = document.getElementById('bt-universe');
   if (!sel) return;
+  if (!sel.dataset.wired) {
+    sel.dataset.wired = '1';
+    sel.addEventListener('change', () => { sel.dataset.want = sel.value; syncBtMarketToUniverse(true); });
+  }
   try {
     const res = await fetch('/symbol-lists');
     const data = await res.json();
     const lists = (data && data.ok && Array.isArray(data.lists)) ? data.lists : [];
-    const want = sel.dataset.want || sel.value || '';
-    sel.innerHTML = '<option value="">Market default</option>';
+    const mSel = document.getElementById('bt-market');
+    const want = sel.dataset.want || sel.value || btUniverseOfMarket(mSel ? mSel.value : '');
+    sel.innerHTML = '';
+    // Lists used by a Markets tab first, named after the tab.
+    const used = [], rest = [];
     for (const l of lists) {
+      const tabs = (marketsLists || []).filter(m => m.showInScanners !== false && String(m.universe || '').toLowerCase() === String(l.file).toLowerCase()).map(m => m.name);
+      (tabs.length ? used : rest).push({ l, tabs });
+    }
+    for (const { l, tabs } of used.concat(rest)) {
       const o = document.createElement('option');
       o.value = l.file;
-      o.textContent = l.name + (l.count ? ' (' + l.count + ')' : '');
+      o.textContent = l.name + (l.count ? ' (' + l.count + ')' : '') + (tabs.length ? ' · ' + tabs.join(', ') : '');
       sel.appendChild(o);
     }
     setBtUniverse(want);
   } catch (e) {
-    // Keep "Market default" only.
+    // Leave the dropdown as it is.
   }
 }
 

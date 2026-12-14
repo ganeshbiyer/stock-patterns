@@ -79,6 +79,7 @@ class FundamentalsService:
             from fundamental_normalizer import list_available_symbols  # type: ignore[import-not-found]
 
             symbols = list_available_symbols()
+            universe_count = None
             if market:
                 import fundamental_analysis as fa  # type: ignore[import-not-found]
                 from scanner_base import (  # type: ignore[import-not-found]
@@ -88,16 +89,19 @@ class FundamentalsService:
                 src = "screener.in" if kind == "india" else "yfinance"
                 symbols = [s for s in symbols if s.get("source") == src]
                 uni_file = _market_universe(market)
+                universe_count = None
                 if uni_file:
                     uni = {t.upper() for t in _load_symbols_from_csv(_cfg.symbols_dir / uni_file, suffix="")
                            if isinstance(t, str)}
                     if uni:
+                        universe_count = len(uni)
                         symbols = [s for s in symbols if str(s.get("symbol", "")).upper() in uni]
                 symbols = [{**s, "market": market} for s in symbols]
             return {
                 "ok": True,
                 "symbols": symbols,
                 "count": len(symbols),
+                "universe_count": (universe_count if market else None),
                 "status": 200,
             }
         except Exception as exc:  # pragma: no cover - filesystem
@@ -281,6 +285,16 @@ class FundamentalsService:
         except Exception as exc:  # pragma: no cover
             return {"ok": False, "error": str(exc), "status": 500}
 
+    def _market_symbols(self, market: str) -> list[str]:
+        """Clean symbols of one configured market's universe CSV."""
+        import sys
+        sys.path.insert(0, str(self.scanner_dir))
+        from scanner_base import _market_universe, _load_symbols_from_csv, config as _cfg  # type: ignore[import-not-found]
+        uni = _market_universe(market)
+        if not uni:
+            return []
+        return [t.upper() for t in _load_symbols_from_csv(_cfg.symbols_dir / uni, suffix="") if isinstance(t, str)]
+
     # ------------------------------------------------------------------ #
     # Fundamentals: download (Indian / screener.in)
     # ------------------------------------------------------------------ #
@@ -313,6 +327,9 @@ class FundamentalsService:
 
             delay = float(payload.get("delay", 3.0)) if payload else 3.0
             symbols = payload.get("symbols")  # optional list of symbols
+            if not symbols and payload and payload.get("market"):
+                # One Markets tab: every stock in that market's universe CSV.
+                symbols = self._market_symbols(payload.get("market")) or None
             max_age = payload.get("max_age_days", 7) if payload else 7
             job["max_age_days"] = max_age
 
@@ -416,6 +433,9 @@ class FundamentalsService:
 
             delay = float(payload.get("delay", 0.5)) if payload else 0.5
             symbols = payload.get("symbols")  # optional list of symbols
+            if not symbols and payload and payload.get("market"):
+                # One Markets tab: every stock in that market's universe CSV.
+                symbols = self._market_symbols(payload.get("market")) or None
             max_age = payload.get("max_age_days", 7) if payload else 7
             job["max_age_days"] = max_age
 

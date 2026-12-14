@@ -552,6 +552,10 @@ class Handler(BaseHTTPRequestHandler):
             self._serve_benchmarks()
             return
 
+        if path == "/universe-benchmarks":
+            self._serve_universe_benchmarks()
+            return
+
         if path == "/markets":
             self._serve_markets()
             return
@@ -1104,12 +1108,48 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._json(500, {"ok": False, "error": str(exc)})
 
+    # ---------- GET /universe-benchmarks ----------
+    def _serve_universe_benchmarks(self):
+        """Settings → Universe Mapping: symbol list CSV → benchmark ticker."""
+        try:
+            sys.path.insert(0, str(SCANNER_DIR))
+            from scanner_base import load_universe_benchmarks  # type: ignore[import-not-found]
+            self._json(200, {"ok": True, "mappings": load_universe_benchmarks()})
+        except Exception as exc:  # pragma: no cover
+            self._json(500, {"ok": False, "error": str(exc)})
+
+    # ---------- POST /save-universe-benchmarks ----------
+    def _handle_save_universe_benchmarks(self, payload):
+        try:
+            items = payload.get("mappings")
+            if not isinstance(items, list):
+                return self._json(400, {"ok": False, "error": "mappings must be a list"})
+            clean, seen = [], set()
+            for m in items:
+                if not isinstance(m, dict):
+                    return self._json(400, {"ok": False, "error": "each mapping must be an object"})
+                uni = Path(str(m.get("universe") or "")).name.strip()
+                bm = str(m.get("benchmark") or "").strip()
+                if not uni or not bm or uni.lower() in seen:
+                    continue
+                seen.add(uni.lower())
+                clean.append({"universe": uni, "benchmark": bm})
+            safe_write_json(CONFIG_DIR / "universe_benchmarks.json", {"mappings": clean})
+            self._json(200, {"ok": True, "mappings": clean})
+        except Exception as exc:  # pragma: no cover
+            self._json(500, {"ok": False, "error": str(exc)})
+
     # ---------- GET /markets ----------
     def _serve_markets(self):
         try:
             sys.path.insert(0, str(SCANNER_DIR))
-            from scanner_base import load_markets  # type: ignore[import-not-found]
-            markets = load_markets()
+            from scanner_base import load_markets, _benchmark_for_market  # type: ignore[import-not-found]
+            markets = [dict(m) for m in load_markets()]
+            for m in markets:  # read-only: the benchmark this market resolves to
+                try:
+                    m["mappedBenchmark"] = _benchmark_for_market(m.get("name", ""))
+                except Exception:
+                    m["mappedBenchmark"] = m.get("benchmark") or ""
             self._json(200, {"ok": True, "markets": markets})
         except Exception as exc:  # pragma: no cover
             self._json(500, {"ok": False, "error": str(exc)})
@@ -1258,6 +1298,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(status, result)
         elif self.path == "/save-benchmarks":
             self._handle_save_benchmarks(payload)
+        elif self.path == "/save-universe-benchmarks":
+            self._handle_save_universe_benchmarks(payload)
         elif self.path == "/save-markets":
             self._handle_save_markets(payload)
         elif self.path == "/momentum-scans":
@@ -1967,8 +2009,21 @@ class Handler(BaseHTTPRequestHandler):
                 markets = sort_markets_by_seq(markets)
             except Exception:
                 pass
+            # Benchmarks now live in Settings → Universe Mapping. Seed that
+            # file from the old per-market benchmarks once, then drop them.
+            _ub = CONFIG_DIR / "universe_benchmarks.json"
+            if not _ub.exists():
+                try:
+                    from scanner_base import load_universe_benchmarks  # type: ignore[import-not-found]
+                    safe_write_json(_ub, {"mappings": load_universe_benchmarks()})
+                except Exception:
+                    pass
+            if _ub.exists():
+                for _m in markets:
+                    _m.pop("benchmark", None)
             for _i, _m in enumerate(markets, 1):
                 _m["seq"] = _i
+                _m.pop("mappedBenchmark", None)
             MARKETS_PATH = CONFIG_DIR / "markets.json"
             data = {"markets": markets}
             safe_write_json(MARKETS_PATH, data)

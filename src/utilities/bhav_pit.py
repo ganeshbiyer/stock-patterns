@@ -671,6 +671,11 @@ INDEX_MAP = {
     "NIFTYMIDCAP150.NS": "Nifty Midcap 150",
     "^CNXSC": "Nifty Smallcap 100",
     "^NSEBANK": "Nifty Bank",
+    # Yahoo has no history for these; seed_benchmarks builds them from NSE.
+    "NIFTY_LARGEMID250.NS": "Nifty LargeMidcap 250",
+    "NIFTYSMLCAP50.NS": "Nifty Smallcap 50",
+    "NIFTYSMLCAP250.NS": "Nifty Smallcap 250",
+    "NIFTY_MIDCAP_100.NS": "Nifty Midcap 100",
 }
 IND_URL = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{d:%d%m%Y}.csv"
 
@@ -685,6 +690,113 @@ def _index_map(data_dir: Path) -> dict:
     except Exception:
         pass
     return m
+
+
+def _idx_file_name(tk: str) -> str:
+    """Same file name as scanner_base.local_candle_path (.NS/.BO stripped)."""
+    t = str(tk)
+    if t.upper().endswith((".NS", ".BO")):
+        t = t[:-3]
+    return f"{t}.parquet"
+
+
+def _index_row_values(day: pd.DataFrame, name: str) -> dict | None:
+    """OHLC of one index from an ind_close_all frame ('-' OHLC -> close)."""
+    row = day[day["Index Name"].str.lower() == name.lower()]
+    if row.empty:
+        return None
+    r = row.iloc[0]
+    vals = {}
+    for col, src in (("Open", "Open Index Value"), ("High", "High Index Value"),
+                     ("Low", "Low Index Value"), ("Close", "Closing Index Value")):
+        try:
+            vals[col] = float(str(r[src]).replace(",", ""))
+        except ValueError:
+            vals[col] = np.nan
+    if not np.isfinite(vals["Close"]) or vals["Close"] <= 0:
+        return None
+    for col in ("Open", "High", "Low"):
+        if not np.isfinite(vals[col]) or vals[col] <= 0:
+            vals[col] = vals["Close"]
+    vals["Volume"] = 0.0
+    return vals
+
+
+def _configured_india_benchmarks(data_dir: Path) -> dict:
+    """{ticker: NSE index name} for benchmark.json entries that belong to an
+    India market. Name comes from INDEX_MAP / bhav.json index_map, else the
+    benchmark's own Name (so 'Nifty Smallcap 50' works without a code change)."""
+    import json
+    out = {}
+    try:
+        f = Path(data_dir) / "config" / "benchmark.json"
+        items = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        if isinstance(items, dict):
+            items = items.get("benchmarks") or []
+    except Exception:
+        items = []
+    imap = _index_map(data_dir)
+    for b in items:
+        t = str((b or {}).get("ticker") or "").strip()
+        if not t:
+            continue
+        india = t.upper().endswith(".NS") or t in imap
+        if not india and t.startswith("^"):
+            india = str(b.get("market") or "").lower().startswith(("nse", "india", "nifty"))
+        if india:
+            out[t] = imap.get(t) or str(b.get("name") or "").strip()
+    return {t: n for t, n in out.items() if n}
+
+
+def seed_benchmarks(bhav_dir: Path, data_dir: Path, min_rows: int = 200,
+                    years: int = 10, only: list | None = None) -> dict:
+    """Build India benchmark candles from NSE's daily index file when the file
+    is missing or short (Yahoo has no history for e.g. Nifty LargeMidcap 250).
+    Uses the bhavcopy session dates (weekdays when there are none) of the last
+    `years` years; ind_close_all files are cached in <bhav_dir>/indices/, so
+    the first seed is slow (one request a session) and later ones are fast."""
+    bhav_dir, data_dir = Path(bhav_dir), Path(data_dir)
+    cdir = data_dir / "candles" / "india"
+    todo = {}
+    for tk, name in _configured_india_benchmarks(data_dir).items():
+        if only and tk not in only:
+            continue
+        f = cdir / _idx_file_name(tk)
+        try:
+            n = len(pd.read_parquet(f)) if f.exists() else 0
+        except Exception:
+            n = 0
+        if n < min_rows:
+            todo[tk] = (name, f)
+    if not todo:
+        return {}
+    start = pd.Timestamp.today().normalize() - pd.Timedelta(days=int(365.25 * years))
+    sessions = sorted(pd.Timestamp(x.stem.split("_")[1]) for x in bhav_dir.glob("bhavcopy_*.csv"))
+    sessions = [d for d in sessions if d >= start] or list(pd.bdate_range(start, pd.Timestamp.today().normalize()))
+    print(f"[bhav] seeding {len(todo)} benchmark(s) from NSE index files "
+          f"({sessions[0]:%Y-%m-%d} to {sessions[-1]:%Y-%m-%d}): {', '.join(todo)}", flush=True)
+    rows = {tk: [] for tk in todo}
+    for i, d in enumerate(sessions, 1):
+        day = _index_day(bhav_dir, d)
+        if day is not None:
+            for tk, (name, _) in todo.items():
+                v = _index_row_values(day, name)
+                if v:
+                    rows[tk].append((d, v))
+        if i % 250 == 0:
+            print(f"[bhav] benchmark seed: {i}/{len(sessions)} sessions", flush=True)
+    done = {}
+    cdir.mkdir(parents=True, exist_ok=True)
+    for tk, (name, f) in todo.items():
+        if len(rows[tk]) < 20:
+            print(f"[bhav] {tk}: '{name}' not found in NSE index files ({len(rows[tk])} rows)")
+            continue
+        df = pd.DataFrame([v for _, v in rows[tk]], index=pd.DatetimeIndex([d for d, _ in rows[tk]], name="Date"))
+        save_candles(df, f)
+        done[tk] = len(df)
+    if done:
+        print(f"[bhav] benchmarks seeded from NSE: {done}")
+    return done
 
 
 def _index_day(bhav_dir: Path, d: pd.Timestamp) -> pd.DataFrame | None:
@@ -714,11 +826,15 @@ def update_indices(bhav_dir: Path, data_dir: Path) -> dict:
     after each index file's last date. Same source and calendar as the stock
     candles, so RS never compares against a stale benchmark."""
     bhav_dir, data_dir = Path(bhav_dir), Path(data_dir)
+    try:
+        seed_benchmarks(bhav_dir, data_dir)  # missing/short benchmarks first
+    except Exception as exc:
+        print(f"[bhav] benchmark seed failed: {exc}")
     cdir = data_dir / "candles" / "india"
     sessions = sorted(pd.Timestamp(f.stem.split("_")[1]) for f in bhav_dir.glob("bhavcopy_*.csv"))
     targets = {}
-    for tk, name in _index_map(data_dir).items():
-        f = cdir / f"{tk}.parquet"
+    for tk, name in {**_configured_india_benchmarks(data_dir), **_index_map(data_dir)}.items():
+        f = cdir / _idx_file_name(tk)
         if f.exists():
             targets[tk] = (name, f)
     if not targets or not sessions:

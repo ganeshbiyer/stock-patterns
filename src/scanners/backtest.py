@@ -331,7 +331,8 @@ def _load_market_candles(market: str, start_date: str, end_date: str,
     return out
 
 
-def _load_benchmark(market: str, start_date: str, end_date: str) -> pd.Series | None:
+def _load_benchmark(market: str, start_date: str, end_date: str,
+                    universe_file: str | None = None) -> pd.Series | None:
     """Load the full local benchmark close series for `market`, sliced to
     [start, end].
 
@@ -340,7 +341,7 @@ def _load_benchmark(market: str, start_date: str, end_date: str) -> pd.Series | 
     in its lookback map, so it defaults to 180 days and would silently drop the
     earlier history we need for backtesting).
     """
-    benchmark_symbol = _benchmark_for_market(market)
+    benchmark_symbol = _benchmark_for_market(market, universe_file)
     if not benchmark_symbol:
         return None
     try:
@@ -359,13 +360,13 @@ def _load_benchmark(market: str, start_date: str, end_date: str) -> pd.Series | 
         return None
 
 
-def _load_benchmark_full(market: str) -> pd.Series | None:
+def _load_benchmark_full(market: str, universe_file: str | None = None) -> pd.Series | None:
     """Load the full local benchmark close series for `market` (unsliced).
 
     Used for RS warm-up so that relative-strength lookbacks have sufficient
     prior history inside the backtest window.
     """
-    benchmark_symbol = _benchmark_for_market(market)
+    benchmark_symbol = _benchmark_for_market(market, universe_file)
     if not benchmark_symbol:
         return None
     try:
@@ -1328,8 +1329,8 @@ def backtest_universe(
     if not full_candles:
         return _empty_result(market, scan, start_date, end_date, initial_capital,
                              reason="no candle data for market in range")
-    benchmark_full = _load_benchmark_full(market)
-    benchmark = _load_benchmark(market, start_date, end_date)
+    benchmark_full = _load_benchmark_full(market, universe_file)
+    benchmark = _load_benchmark(market, start_date, end_date, universe_file)
 
     all_dates: set = set()
     for df in full_candles.values():
@@ -1584,7 +1585,7 @@ def backtest_universe(
         "equity": equity_curve,
         "equity_gross": equity_curve_gross,
         "benchmark": {
-            "symbol": _benchmark_for_market(market),
+            "symbol": _benchmark_for_market(market, universe_file),
             "return_pct": benchmark_ret,
             "series": benchmark_series,
         },

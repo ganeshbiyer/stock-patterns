@@ -164,6 +164,10 @@ class Config:
         return self._pick("config/benchmark.json", "benchmark.json")
 
     @property
+    def universe_benchmarks_path(self) -> Path:
+        return self._pick("config/universe_benchmarks.json", "universe_benchmarks.json")
+
+    @property
     def countries_path(self) -> Path:
         return self._pick("config/countries.json", "countries.json")
 
@@ -483,25 +487,118 @@ def _market_first_by_country(country: str) -> dict | None:
     return None
 
 
-def _benchmark_for_market(market: str) -> str:
-    """Return the benchmark ticker for a market from data/benchmark.json.
-
-    Reads data/benchmark.json (a list of {ticker, name, market} entries) and
-    returns the first benchmark ticker whose ``market`` matches the given
-    market name. Falls back to a country-based default (^NSEI for India,
-    ^GSPC for US) when the market has no configured benchmark or the file is
-    missing, so scanner modules never hardcode ^NSEI / ^GSPC / ^CRSLDX.
-    """
+def load_benchmarks() -> list[dict]:
+    """Settings → Benchmark: [{ticker, name}, ...] from data/config/benchmark.json."""
     try:
         if config.benchmarks_path.exists():
             data = json.loads(config.benchmarks_path.read_text(encoding="utf-8"))
-            benchmarks = data.get("benchmarks", []) if isinstance(data, dict) else []
-            for b in benchmarks:
-                if b.get("market") == market:
-                    return b.get("ticker", "")
+            items = data.get("benchmarks", []) if isinstance(data, dict) else []
+            return [b for b in items if isinstance(b, dict) and b.get("ticker")]
+    except Exception as exc:
+        print(f"[benchmarks] failed to read {config.benchmarks_path}: {exc}")
+    return []
+
+
+def _uni_key(name) -> str:
+    n = Path(str(name or "")).name.strip().lower()
+    if n and not n.endswith(".csv"):
+        n += ".csv"
+    return n
+
+
+def load_universe_benchmarks() -> list[dict]:
+    """Settings → Universe Mapping: [{universe, benchmark}, ...].
+
+    Read from data/config/universe_benchmarks.json. When the file does not
+    exist yet, the mapping is seeded from the old layout: each Markets Config
+    entry's own benchmark, else the first benchmark.json entry tagged with
+    that market name.
+    """
+    p = config.universe_benchmarks_path
+    if p.exists():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            items = data.get("mappings", []) if isinstance(data, dict) else []
+            return [m for m in items if isinstance(m, dict) and m.get("universe") and m.get("benchmark")]
+        except Exception as exc:
+            print(f"[benchmarks] failed to read {p}: {exc}")
+            return []
+    seeded: list[dict] = []
+    seen: set[str] = set()
+    bms = load_benchmarks()
+    try:
+        markets = load_markets()
     except Exception:
-        pass
-    # Fall back to country-based defaults when the config has no entry.
+        markets = []
+    for m in markets:
+        uni = m.get("universe")
+        if not uni or _uni_key(uni) in seen:
+            continue
+        bm = m.get("benchmark") or next((b["ticker"] for b in bms if b.get("market") == m.get("name")), "")
+        if bm:
+            seen.add(_uni_key(uni))
+            seeded.append({"universe": uni, "benchmark": bm})
+    return seeded
+
+
+def benchmark_for_universe(universe_file) -> str | None:
+    """Benchmark mapped to a symbol list CSV in Settings → Universe Mapping."""
+    key = _uni_key(universe_file)
+    if not key:
+        return None
+    for m in load_universe_benchmarks():
+        if _uni_key(m.get("universe")) == key:
+            return str(m.get("benchmark") or "").strip() or None
+    return None
+
+
+def benchmark_market(ticker: str) -> str | None:
+    """Market a benchmark's candles live under (candles/indian or candles/us).
+
+    From the old ``market`` tag when present, else the first market whose
+    universe maps to this benchmark, else by ticker shape (^NSE*, ^CNX*,
+    ^CRSLDX, NIFTY*, .NS → first India market; otherwise first US market).
+    """
+    t = str(ticker or "").strip()
+    for b in load_benchmarks():
+        if b.get("ticker") == t and b.get("market"):
+            return b["market"]
+    try:
+        markets = load_markets()
+    except Exception:
+        markets = []
+    mapped = {_uni_key(m.get("universe")) for m in load_universe_benchmarks() if m.get("benchmark") == t}
+    for m in markets:
+        if _uni_key(m.get("universe")) in mapped:
+            return m.get("name")
+    up = t.upper()
+    indian = (up.endswith((".NS", ".BO")) or up.startswith(("^NSE", "^CNX", "^CRSLDX", "^BSE", "NIFTY")))
+    first = _market_first_by_country("India" if indian else "US")
+    return first.get("name") if first else None
+
+
+def _benchmark_for_market(market: str, universe_file: str | None = None) -> str:
+    """Benchmark ticker for a market, or for the symbol list being run.
+
+    Order: Settings → Universe Mapping for ``universe_file`` (a symbol list
+    picked on the Backtest page), else for the market's own universe CSV;
+    then the market's own benchmark field (older configs); then the first
+    benchmark.json entry tagged with the market (older configs); then ^NSEI
+    for India / ^GSPC for US.
+    """
+    if universe_file:
+        b = benchmark_for_universe(universe_file)
+        if b:
+            return b
+    entry = _market_entry(market) or {}
+    b = benchmark_for_universe(entry.get("universe"))
+    if b:
+        return b
+    if entry.get("benchmark"):
+        return str(entry["benchmark"])
+    for bm in load_benchmarks():
+        if bm.get("market") == market:
+            return bm.get("ticker", "")
     return "^NSEI" if _is_indian_market(market) else "^GSPC"
 
 

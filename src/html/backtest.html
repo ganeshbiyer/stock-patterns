@@ -33,7 +33,8 @@
                                         <option value="CAR + Darvas">CAR + Darvas</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
+                                <div style="display: none; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
+                                    <!-- Hidden: the market follows the Universe pick (btMarketForUniverse). -->
                                     <label class="ctl-label">Market</label>
                                     <select id="bt-market" style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
                                         <!-- populated from GET /markets -->
@@ -41,8 +42,7 @@
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">
                                     <label class="ctl-label">Universe</label>
-                                    <select id="bt-universe" title="Stocks to test. Market default = the market's own list. Pick a symbol list (Settings → Symbol Lists) to test a smaller set; the market still sets the benchmark." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
-                                        <option value="" selected>Market default</option>
+                                    <select id="bt-universe" title="Stocks to test. The benchmark comes from Settings → Universe Mapping." style="width: 100%; padding: 6px 8px; font-size: 0.875rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
                                     </select>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 110px; flex: 1;">

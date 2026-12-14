@@ -198,13 +198,13 @@
     </div>
     <div class="modal-body" style="padding: 24px;">
       <div style="font-size: 0.875rem; color: var(--muted-dark); margin-bottom: 16px;">
-        Select markets to download candle data for. Entries come from Settings → Universe Config.
+        Select what to download. India builds every NSE stock and ETF from bhavcopy, so all India tabs share one download. Benchmarks from Settings → Benchmark come along.
       </div>
       <div id="download-candle-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface);">
         <!-- populated by JS -->
       </div>
       <div id="download-candle-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">
-        No markets defined. Add markets in Settings → Universe Config.
+        No markets defined. Add markets in Settings → Markets Config.
       </div>
     </div>
     <div class="modal-footer">
@@ -224,14 +224,14 @@
     </div>
     <div class="modal-body" style="padding: 24px;">
       <div style="font-size: 0.875rem; color: var(--muted-dark); margin-bottom: 16px;">
-        Select markets to download fundamental data for. Entries come from Settings → Universe Config.
+        Select markets to download fundamental data for. Entries come from Settings → Markets Config.
         ETF markets are skipped automatically.
       </div>
       <div id="download-fundamentals-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface);">
         <!-- populated by JS -->
       </div>
       <div id="download-fundamentals-empty" class="empty-state" style="display: none; padding: 40px; text-align: center;">
-        No markets defined. Add markets in Settings → Universe Config.
+        No markets defined. Add markets in Settings → Markets Config.
       </div>
     </div>
     <div class="modal-footer">
@@ -250,6 +250,6 @@
   </div>
 </div>
 
-<script src="/static/dashboard.js?v=199"></script>
+<script src="/static/dashboard.js?v=202"></script>
 </body>
 </html>

@@ -100,15 +100,17 @@ def update_us_pit() -> dict:
 
 
 def _load_benchmarks() -> list[dict]:
-    """Read benchmark entries from DATA_DIR/benchmark.json."""
-    path = DATA_DIR / "config" / "benchmark.json"
-    if not path.exists():
-        return []
+    """Benchmarks from Settings → Benchmark (ticker, name), each tagged with
+    the market its candles belong to (scanner_base.benchmark_market: the old
+    market tag, the Universe Mapping, or the ticker shape)."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data.get("benchmarks", []) if isinstance(data, dict) else []
+        from scanners.scanner_base import load_benchmarks, benchmark_market  # type: ignore[import-not-found]
+        out = []
+        for b in load_benchmarks():
+            out.append({**b, "market": b.get("market") or benchmark_market(b.get("ticker"))})
+        return out
     except Exception as exc:  # pragma: no cover - bad JSON
-        print(f"[candles] failed to read benchmark.json: {exc}")
+        print(f"[candles] failed to read benchmarks: {exc}")
         return []
 
 
@@ -220,8 +222,23 @@ def main():
                     ticker, period="10y", interval="1d", market=bm_market,
                     max_retries=3, base_delay=0.5,
                 )
-                if not ok:
+                if not ok and country != "india":
                     all_missing.append(ticker)
+            if country == "india" and country_benchmarks:
+                # Yahoo has no history for some NSE indices (LargeMidcap 250,
+                # Smallcap 50, Midcap 100): build those from NSE's index files.
+                try:
+                    from utilities.bhav_pit import seed_benchmarks  # type: ignore[import-not-found]
+                    from utilities.delivery import bhav_dir_for  # type: ignore[import-not-found]
+                    seeded = seed_benchmarks(bhav_dir_for(DATA_DIR), DATA_DIR,
+                                             only=[t for t, _ in country_benchmarks])
+                except Exception as exc:
+                    print(f"[candles] NSE benchmark seed failed: {exc}")
+                    seeded = {}
+                for ticker, bm_market in country_benchmarks:
+                    p = local_candle_path(ticker, bm_market)
+                    if ticker not in seeded and not p.exists():
+                        all_missing.append(ticker)
     else:
         # No market filter: download everything with default routing.
         print(f"[candles] ensuring data for {len(plain_symbols)} symbols + {len(benchmark_symbols)} benchmarks...")

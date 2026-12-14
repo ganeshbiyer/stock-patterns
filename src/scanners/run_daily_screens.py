@@ -321,9 +321,9 @@ def run_for_market(market_name: str, download_candles: bool = False) -> None:
 
     # ---- Resolve universe and benchmark from Universe Config (data/markets.json) ----
     market_entry = _market_entry(market_name)
-    market_benchmark = (market_entry or {}).get("benchmark") if market_entry else None
-    if not market_benchmark:
-        market_benchmark = _benchmark_for_market(market_name)
+    # Settings → Universe Mapping (market universe → benchmark), then the
+    # market's own benchmark field, then country default.
+    market_benchmark = _benchmark_for_market(market_name)
 
     # All scanners for a market share the same universe and benchmark.
     scanner_universes: dict[str, list[str]] = {}
