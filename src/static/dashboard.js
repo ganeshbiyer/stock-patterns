@@ -3081,6 +3081,7 @@ async function showPage(pageId) {
     // Initialize settings page tabs
     initSettingsTabs();
     await loadSymbolLists();
+    renderSymbolListsReference();
     await loadDownloadUniverse();
     await loadCountries();
     await loadMarkets();
