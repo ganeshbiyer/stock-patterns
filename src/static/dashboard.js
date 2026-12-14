@@ -9937,7 +9937,7 @@ async function loadFundamentals() {
 
   try {
     // Fetch all symbols with fundamentals data.
-    const res = await fetch('/fundamentals/symbols');
+    const res = await fetch('/fundamentals/symbols?market=' + encodeURIComponent(marketTabMarket));
     const result = await res.json();
     if (!result.ok) {
       listEl.innerHTML = '<div class="empty-state" style="padding:24px 16px;">Unable to load symbols: ' + (result.error || 'unknown') + '</div>';

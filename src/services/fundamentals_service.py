@@ -64,8 +64,14 @@ class FundamentalsService:
     # ------------------------------------------------------------------ #
     # Fundamentals: list symbols
     # ------------------------------------------------------------------ #
-    def get_fundamentals_symbols(self) -> dict:
-        """List all symbols with fundamental data, with market and source info."""
+    def get_fundamentals_symbols(self, market: str | None = None) -> dict:
+        """List symbols with fundamental data, with market and source info.
+
+        With ``market``, only that market's country (India data for an India
+        market) and only stocks in its universe CSV, each labelled with the
+        requested market. Fundamentals are stored per country, so a second
+        India market (Nifty 100, Nifty Total) shares the same data.
+        """
         try:
             import sys
 
@@ -73,6 +79,21 @@ class FundamentalsService:
             from fundamental_normalizer import list_available_symbols  # type: ignore[import-not-found]
 
             symbols = list_available_symbols()
+            if market:
+                import fundamental_analysis as fa  # type: ignore[import-not-found]
+                from scanner_base import (  # type: ignore[import-not-found]
+                    _market_universe, _load_symbols_from_csv, config as _cfg,
+                )
+                kind = fa.kind_for_market(market) or "india"
+                src = "screener.in" if kind == "india" else "yfinance"
+                symbols = [s for s in symbols if s.get("source") == src]
+                uni_file = _market_universe(market)
+                if uni_file:
+                    uni = {t.upper() for t in _load_symbols_from_csv(_cfg.symbols_dir / uni_file, suffix="")
+                           if isinstance(t, str)}
+                    if uni:
+                        symbols = [s for s in symbols if str(s.get("symbol", "")).upper() in uni]
+                symbols = [{**s, "market": market} for s in symbols]
             return {
                 "ok": True,
                 "symbols": symbols,

@@ -416,6 +416,18 @@ def normalize(symbol: str, market: str | None = None) -> dict | None:
     if market == us_market:
         return normalize_us(symbol)
 
+    # Another configured market (Nifty 100, Nifty Total...): use its country.
+    if market:
+        try:
+            from scanner_base import _market_country  # type: ignore[import-not-found]
+            c = (_market_country(market) or "").strip().lower()
+        except Exception:
+            c = ""
+        if c == "india":
+            return normalize_indian(symbol)
+        if c == "us":
+            return normalize_us(symbol)
+
     # market is None or unrecognized: try US first, then Indian
     us_result = normalize_us(symbol)
     if us_result is not None:

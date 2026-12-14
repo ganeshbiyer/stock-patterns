@@ -646,7 +646,9 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path == "/fundamentals/symbols":
-            result = fundamentals_service.get_fundamentals_symbols()
+            from urllib.parse import urlparse, parse_qs
+            _m = parse_qs(urlparse(self.path).query).get("market", [None])[0]
+            result = fundamentals_service.get_fundamentals_symbols(market=_m)
             status = result.pop("status", 200)
             self._json(status, result)
             return

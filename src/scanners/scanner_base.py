@@ -443,6 +443,34 @@ def _market_universe(market: str) -> str | None:
     return None
 
 
+def fundamentals_universe(country: str) -> list[str]:
+    """Symbols to download fundamentals for in one country.
+
+    Union of the universe CSVs of every Universe Config market in that
+    country with showFundamentals on (ETF markets have it off). Empty when
+    none is configured, so callers fall back to their default list.
+    """
+    target = str(country).strip().lower()
+    out: list[str] = []
+    seen: set[str] = set()
+    try:
+        markets = load_markets()
+    except Exception:
+        markets = []
+    for m in markets:
+        if str(m.get("country", "")).strip().lower() != target:
+            continue
+        if not m.get("showFundamentals", True) or not m.get("universe"):
+            continue
+        for t in _load_symbols_from_csv(config.symbols_dir / str(m["universe"]), suffix=""):
+            if isinstance(t, str):
+                t = t.strip().upper()
+                if t and t not in seen:
+                    seen.add(t)
+                    out.append(t)
+    return out
+
+
 def _market_first_by_country(country: str) -> dict | None:
     """Return the first markets.json entry whose ``country`` matches (case-insensitive)."""
     try:
@@ -497,24 +525,16 @@ def _default_markets() -> list[str]:
 def _fundamentals_dir_names() -> tuple[str, str]:
     """Resolve fundamentals subdirectory names from Universe Config country field.
 
-    Returns ``(india_dir, us_dir)`` — lowercased country names of the first two
-    non-ETF markets from Settings → Universe Config. Falls back to ``"india"``
-    / ``"us"`` when the config is missing or incomplete. Nothing is hardcoded;
-    the folder names always follow Settings → Universe Config → Country.
+    Returns ``(india_dir, us_dir)``: the lowercased country of the first
+    India market and of the first US market in Settings → Universe Config.
+    Picked by country, not by position, so adding a second India market
+    (Nifty 100 ...) never sends US fundamentals into the India folder.
+    Falls back to ``"india"`` / ``"us"``.
     """
     try:
-        non_etf = [
-            m for m in load_markets()
-            if "etf" not in str(m.get("name", "")).lower()
-        ]
-        india = (
-            str(non_etf[0].get("country", "india")).lower()
-            if len(non_etf) > 0 else "india"
-        )
-        us = (
-            str(non_etf[1].get("country", "us")).lower()
-            if len(non_etf) > 1 else "us"
-        )
+        countries = [str(m.get("country", "")).strip().lower() for m in load_markets()]
+        india = next((c for c in countries if c.startswith("ind")), "india")
+        us = next((c for c in countries if c in ("us", "usa", "united states")), "us")
         return india, us
     except Exception:
         return "india", "us"

@@ -172,12 +172,22 @@ def download_us_fundamentals(
 ) -> dict:
     """Download fundamental data for US stocks from yfinance.
 
-    symbols: None -> read all from data/symbols/sp500.csv.
+    symbols: None -> every US market in Universe Config with Fundamentals on
+        (fallback data/symbols/sp500.csv).
     delay: seconds between requests (rate-limiting for yfinance).
     progress_cb: optional callable(job_dict) invoked after each symbol.
 
     Returns a summary dict.
     """
+    if symbols is None:
+        # Every Universe Config market in this country with Fundamentals on
+        # (e.g. NSE Stocks on nifty500.csv plus Nifty Total on niftytotal.csv).
+        try:
+            from scanners.scanner_base import fundamentals_universe  # type: ignore[import-not-found]
+            symbols = fundamentals_universe("US") or None
+        except Exception as exc:
+            print(f"[fundamentals] universe lookup failed ({exc}); using sp500.csv")
+            symbols = None
     if symbols is None:
         if not SP500_CSV.exists():
             return {

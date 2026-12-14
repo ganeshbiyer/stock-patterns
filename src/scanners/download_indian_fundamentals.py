@@ -177,12 +177,22 @@ def download_indian_fundamentals(
 ) -> dict:
     """Download fundamental data for Indian stocks from screener.in.
 
-    symbols: None -> read all from data/symbols/nifty500.csv.
+    symbols: None -> every India market in Universe Config with Fundamentals on
+        (fallback data/symbols/nifty500.csv).
     delay: seconds between requests (rate-limiting for screener.in).
     progress_cb: optional callable(job_dict) invoked after each symbol.
 
     Returns a summary dict.
     """
+    if symbols is None:
+        # Every Universe Config market in this country with Fundamentals on
+        # (e.g. NSE Stocks on nifty500.csv plus Nifty Total on niftytotal.csv).
+        try:
+            from scanners.scanner_base import fundamentals_universe  # type: ignore[import-not-found]
+            symbols = fundamentals_universe("India") or None
+        except Exception as exc:
+            print(f"[fundamentals] universe lookup failed ({exc}); using nifty500.csv")
+            symbols = None
     if symbols is None:
         if not NIFTY500_CSV.exists():
             return {
