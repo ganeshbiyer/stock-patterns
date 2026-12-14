@@ -1960,6 +1960,15 @@ class Handler(BaseHTTPRequestHandler):
             names = [m.get("name") for m in markets]
             if len(names) != len(set(names)):
                 return self._json(400, {"ok": False, "error": "duplicate market names are not allowed"})
+            # Order by Seq and renumber 1..n so the file reads in tab order.
+            try:
+                sys.path.insert(0, str(SCANNER_DIR))
+                from scanner_base import sort_markets_by_seq  # type: ignore[import-not-found]
+                markets = sort_markets_by_seq(markets)
+            except Exception:
+                pass
+            for _i, _m in enumerate(markets, 1):
+                _m["seq"] = _i
             MARKETS_PATH = CONFIG_DIR / "markets.json"
             data = {"markets": markets}
             safe_write_json(MARKETS_PATH, data)

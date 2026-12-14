@@ -162,7 +162,7 @@
             <div class="settings-section">
                 <div class="settings-section-header">
                     <h3 class="settings-section-title">Markets Universe</h3>
-                    <span class="settings-section-hint">Each entry defines a market: Country + Name + symbol CSV. The Name becomes a Markets page tab and drives candle downloads. Saved to <code>data/markets.json</code></span>
+                    <span class="settings-section-hint">Each entry defines a market: Country + Name + symbol CSV. The Name becomes a Markets page tab and drives candle downloads. Seq sets the tab order. Saved to <code>data/markets.json</code></span>
                 </div>
 
                 <!-- Add Market button (opens modal) -->
@@ -179,6 +179,7 @@
                     <table class="sp-table settings-markets-table">
                         <thead>
                             <tr style="background: var(--panel-bg);">
+                                <th class="text-center" style="width: 64px;">Seq</th>
                                 <th class="text-left" style="width: 120px;">Country</th>
                                 <th class="text-left">Name</th>
                                 <th class="text-left" style="width: 130px;">Benchmark</th>

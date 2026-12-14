@@ -3322,6 +3322,7 @@ function renderMarketsTable() {
     return;
   }
   if (emptyEl) emptyEl.style.display = 'none';
+  marketsLists.forEach((m, i) => { m.seq = i + 1; });
   for (const m of marketsLists) {
     const row = document.createElement('tr');
     row.style.borderBottom = '1px solid var(--border-light)';
@@ -3330,6 +3331,7 @@ function renderMarketsTable() {
     const showFundChecked = m.showFundamentals !== false;
     const showInScannersChecked = m.showInScanners !== false;
     row.innerHTML = `
+      <td style="padding: 6px 8px; text-align: center;"><input type="number" min="1" max="${marketsLists.length}" step="1" value="${m.seq}" title="Tab order: type a new position" onchange="setMarketSeq('${escapeJsString(m.name)}', this.value)" style="width: 52px; padding: 4px 6px; text-align: center; background: var(--input-bg, transparent); color: var(--text); border: 1px solid var(--border-light); border-radius: 6px;"></td>
       <td style="padding: 10px 12px; color: var(--text);">${escapeHtml(m.country || '')}</td>
       <td style="padding: 10px 12px; color: var(--text); font-weight: 500;">${escapeHtml(m.name || '')}</td>
       <td style="padding: 10px 12px; color: var(--text); font-family: monospace; font-size: 0.875rem;">${escapeHtml(m.benchmark || '—')}</td>
@@ -3725,6 +3727,20 @@ const _marketModalEscapeHandler = e => {
   }
 };
 document.addEventListener('keydown', _marketModalEscapeHandler);
+
+// Universe Config → Seq: move a market to a new position (1 = first tab),
+// renumber the rest, and save. The order drives the Markets tabs.
+function setMarketSeq(name, value) {
+  const m = marketsLists.find(x => x.name === name);
+  const n = parseInt(value, 10);
+  if (!m || !Number.isFinite(n)) { renderMarketsTable(); return; }
+  const target = Math.max(1, Math.min(marketsLists.length, n));
+  const rest = marketsLists.filter(x => x !== m);
+  rest.splice(target - 1, 0, m);
+  marketsLists = rest;
+  renderMarketsTable();
+  saveMarkets();
+}
 
 async function saveMarkets() {
   const status = document.getElementById('mkt-save-status');

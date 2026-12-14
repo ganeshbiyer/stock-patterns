@@ -1097,10 +1097,25 @@ def load_markets() -> list[dict]:
         if not isinstance(markets, list):
             print(f"[markets] 'markets' is not a list; using defaults.")
             return defaults
-        return markets
+        return sort_markets_by_seq(markets)
     except Exception as exc:
         print(f"[markets] failed to read {config.markets_path}: {exc}")
         return defaults
+
+
+def sort_markets_by_seq(markets: list) -> list:
+    """Order markets by their ``seq`` (Settings → Universe Config → Seq).
+
+    Entries without a valid seq keep their file position. Ties keep file
+    order. The order drives the Markets tabs and every market list.
+    """
+    def _key(item):
+        i, m = item
+        try:
+            return (float(m.get("seq")), i) if isinstance(m, dict) and m.get("seq") is not None else (float(i + 1), i)
+        except (TypeError, ValueError):
+            return (float(i + 1), i)
+    return [m for _, m in sorted(enumerate(markets), key=_key)]
 
 
 def load_countries() -> list[str]:
