@@ -33,17 +33,21 @@ Do these in order.
    - Download US Index Symbol Lists (S&P 500).
    - Download NSE Sector Symbols. This creates `sectors/combined.csv`, which the sector tabs and RRG need.
    - Download US Sector Symbols, if you use US markets.
-2. **Settings → Universe Config.** Check each market's universe CSV and benchmark, and tick Show in Scanners for the markets you want scanned.
+2. **Settings → Benchmark, Universe Mapping, Markets Config.**
+   - **Benchmark:** the index tickers you use, with a name (e.g. `^CRSLDX` Nifty 500, `NIFTY_LARGEMID250.NS` Nifty LargeMidcap 250). For an NSE index Yahoo has no history for, the name must match NSE's index name; its history is then built from NSE's daily index files.
+   - **Universe Mapping:** pick a benchmark for each stock list (e.g. `nifty500.csv` → `^CRSLDX`). Backtest, scanners, sectors and RRG use the benchmark of the list they run on. An unmapped list uses its market's benchmark, else `^NSEI` / `^GSPC`.
+   - **Markets Config:** the tabs on the Markets page (country, name, stock list, Seq for tab order). Tick Show in Scanners for the markets you want scanned, and Show Fundamentals for the ones whose fundamentals you want.
 3. **Point the app at your bhavcopy archive.** Create `data/config/bhav.json`:
    ```json
    { "bhav_dir": "/path/to/bhav_copy" }
    ```
    Optional keys: `index_map` (extra NSE index names → ticker files) and `exclude_symbols` (symbols to keep out of the universe). You can put a `symbolchange.csv` in the same folder to map renamed stocks.
-4. **Actions → Download Candle Data.** Select the markets.
-   - **NSE:** the first run builds full history from the bhavcopy archive. This takes a while. Your old candles are kept in `candles/india_backup_<time>`.
+4. **Actions → Download Candle Data.** Tick India and the US lists you use.
+   - **India** is one entry: every NSE stock and ETF comes from bhavcopy, plus the India benchmarks. The first run builds full history from the bhavcopy archive. This takes a while. Your old candles are kept in `candles/india_backup_<time>`.
    - **US Stocks:** downloads S&P 500 history, including delisted members.
    - A summary appears at the end, listing anything that failed.
-5. **Actions → Download Fundamental Data.** Choose India and/or US, and a refresh age (older than 7, 30 or 90 days, or all). This runs in the background, and progress shows in the status bar.
+5. **Actions → Download Fundamental Data.** Choose India and/or US, and a refresh age (older than 7, 30 or 90 days, or all). It downloads every stock of the markets with Show Fundamentals ticked. This runs in the background, and progress shows in the status bar.
+   - When you add a Markets tab later, open its **Fundamentals** tab: it shows "X of Y symbols" and a **Download missing** button that fetches only the stocks without data.
 6. **Actions → Build Market Data.** This pre-computes breadth, movers, sectors, rotation, sentiment and insiders.
 7. **Run the scans** from the Actions menu, using the scanner item for each market.
 
@@ -144,7 +148,7 @@ The analysis is built at the end of every fundamentals download and saved as `an
 
 ## 7. Backtest page
 
-1. Choose the **scan**, **market**, **dates** and **capital**.
+1. Choose the **scan**, **universe** (any stock list in `data/symbols`), **dates** and **capital**. There is no market picker: the market follows the list, and the benchmark comes from Universe Mapping.
 2. **Entry:** Next open is the default and the more realistic choice. Signal-day close assumes you buy at the same close that triggered the signal.
 3. **Stop:** % below entry, ATR multiple, or no stop.
 4. **Position size:** risk % of capital, a fixed amount, or none (equal weight).

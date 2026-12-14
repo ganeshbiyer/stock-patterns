@@ -52,17 +52,28 @@ dashboard. All data is end-of-day; there are no live feeds.</p>
 <hr />
 <h2 id="1-markets-and-universes">1. Markets and universes</h2>
 <ul>
-<li><strong>Markets:</strong> NSE Stocks, NSE ETFs, US Stocks, US ETFs.
-Each one is defined in Settings → Universe Config
-(<code>data/markets.json</code>).</li>
+<li><strong>Markets:</strong> the Markets page tabs (e.g. NSE Stocks,
+Nifty 100, NSE ETFs, US Stocks, US ETFs), defined in Settings → Markets
+Config (<code>data/config/markets.json</code>). Seq sets the tab
+order.</li>
 <li><strong>Per-market settings:</strong> country, symbol list (universe
-CSV), benchmark, and the flags Show News, Show Sector Data, Show
-Fundamentals and Show in Scanners.</li>
-<li><strong>Benchmarks:</strong> saved in
-<code>data/benchmark.json</code>. The defaults are <code>^NSEI</code> /
-<code>^CRSLDX</code> for India and <code>^GSPC</code> for the US. The
-momentum universe uses <code>NIFTYMIDCAP150.NS</code>, falling back to
-<code>^NSEI</code>.</li>
+CSV), and the flags Show News, Show Sector Data, Show Fundamentals and
+Show in Scanners.</li>
+<li><strong>Benchmarks:</strong> ticker and name, saved in
+<code>data/config/benchmark.json</code>.</li>
+<li><strong>Universe Mapping:</strong> stock list → benchmark, saved in
+<code>data/config/universe_benchmarks.json</code>. Backtest, scanners,
+sector performance and RRG use the benchmark of the list they run on. An
+unmapped list uses its market's list mapping, else <code>^NSEI</code> /
+<code>^GSPC</code>. Momentum scans keep their own benchmark (default
+<code>NIFTYMIDCAP150.NS</code>, falling back to
+<code>^NSEI</code>).</li>
+<li><strong>NSE benchmarks without Yahoo history</strong> (Nifty
+LargeMidcap 250, Smallcap 50, Midcap 100): built from NSE's daily index
+file (<code>ind_close_all</code>) for the last 10 years, cached in
+<code>&lt;bhav_dir&gt;/indices/</code>. This happens on Download Candle
+Data or the bhav update when the file is missing or short. After that
+the daily update adds each session.</li>
 <li><strong>Point-in-time universes</strong> (survivorship-free, used
 for research and future backtest masks):
 <ul>
@@ -111,9 +122,10 @@ past members since 2000, total-return adjusted. Files that ETag-check as
 unchanged are skipped.</li>
 <li><strong>Yahoo (yfinance)</strong> is used only for US ETFs and for
 benchmark indices that have no file yet.</li>
-<li><strong>Download Candle Data</strong> (Actions menu) sends each
-market to the right source automatically and shows a summary when it
-finishes.</li>
+<li><strong>Download Candle Data</strong> (Actions menu) lists sources,
+not tabs: India is one entry (all NSE stocks and ETFs from bhavcopy,
+plus India benchmarks), and each US list is its own entry. It shows a
+summary when it finishes.</li>
 </ul>
 <hr />
 <h2 id="3-markets-page">3. Markets page</h2>
@@ -172,7 +184,10 @@ search, tagged RESULTS, POLICY or NEWS.</td>
 </tr>
 <tr class="odd">
 <td><strong>Fundamentals</strong></td>
-<td>Analysis (score, seven graded sections, peers, DCF) above the normalised fundamentals tables; list sortable by score.</td>
+<td>Analysis (score, seven graded sections, peers, DCF) above the
+normalised fundamentals tables; list sortable by score. Shows only the
+tab's own stocks ("X of Y symbols"), with <strong>Download
+missing</strong> for stocks that have no data yet.</td>
 </tr>
 <tr class="even">
 <td><strong>Insiders</strong></td>
@@ -288,7 +303,9 @@ on stored candles.</p>
 <tbody>
 <tr class="odd">
 <td>Basics</td>
-<td>Scan, market, start and end date, initial capital</td>
+<td>Scan, universe (any stock list; the market follows it and the
+benchmark comes from Universe Mapping), start and end date, initial
+capital</td>
 </tr>
 <tr class="even">
 <td>Entry</td>
@@ -406,6 +423,8 @@ fundamentals download into <code>analysis.json</code> per stock and
 <code>analysis_summary.csv</code> per market; rebuild without
 downloading via Rebuild analysis or
 <code>fundamental_analysis.py --market india|us</code>.</li>
+<li>Downloads cover every stock of the markets with Show Fundamentals
+ticked (India and US stored separately); ETF markets are skipped.</li>
 <li>Downloads run in the background, with per-job progress in the status
 bar.</li>
 </ul>
@@ -415,8 +434,12 @@ bar.</li>
 <li><strong>Symbol Sources:</strong> download NSE index lists (Nifty 50
 through Total Market, ETFs) and US lists (S&amp;P 100/500), NSE sector
 symbols (<code>data/sectors/combined.csv</code>) and US industries.</li>
-<li><strong>Benchmark Config:</strong> add and remove benchmarks.</li>
-<li><strong>Universe Config:</strong> add and edit markets.</li>
+<li><strong>Benchmark:</strong> add and remove benchmarks (ticker and
+name).</li>
+<li><strong>Universe Mapping:</strong> a benchmark for each stock
+list.</li>
+<li><strong>Markets Config:</strong> add, edit and order the Markets
+page tabs (Seq column).</li>
 </ul>
 <hr />
 <h2 id="13-interface">13. Interface</h2>
@@ -447,7 +470,8 @@ writes.</li>
 ├── portfolio/          holdings, closed trades, exit_checks.json
 ├── fundamentals/       per-market fundamentals
 ├── config/bhav.json    bhavcopy folder, index_map, exclude_symbols
-├── markets.json, benchmark.json, holidays_in.json</code></pre>
+├── config/markets.json, benchmark.json, universe_benchmarks.json
+├── holidays_in.json</code></pre>
 <p>No code reads or writes <code>data/results</code>.</p>
 <hr />
 <h2 id="15-known-limits">15. Known limits</h2>
@@ -463,5 +487,4 @@ RS-Momentum, so its values differ from StockCharts.</li>
 <li>On the breadth table, only the Scans column is live; other fields
 update when Build Market Data runs.</li>
 </ul>
-<p><em>For research and education. Not investment
-advice.</em></p></main></div></body></html>
+<p><em>For research and education. Not investment advice.</em></p></main></div></body></html>

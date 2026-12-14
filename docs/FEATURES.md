@@ -8,9 +8,11 @@ Stock Patterns is a desktop scanning, research and backtesting app for Indian (N
 
 ## 1. Markets and universes
 
-- **Markets:** NSE Stocks, NSE ETFs, US Stocks, US ETFs. Each one is defined in Settings → Universe Config (`data/markets.json`).
-- **Per-market settings:** country, symbol list (universe CSV), benchmark, and the flags Show News, Show Sector Data, Show Fundamentals and Show in Scanners.
-- **Benchmarks:** saved in `data/benchmark.json`. The defaults are `^NSEI` / `^CRSLDX` for India and `^GSPC` for the US. The momentum universe uses `NIFTYMIDCAP150.NS`, falling back to `^NSEI`.
+- **Markets:** the Markets page tabs (e.g. NSE Stocks, Nifty 100, NSE ETFs, US Stocks, US ETFs), defined in Settings → Markets Config (`data/config/markets.json`). Seq sets the tab order.
+- **Per-market settings:** country, symbol list (universe CSV), and the flags Show News, Show Sector Data, Show Fundamentals and Show in Scanners.
+- **Benchmarks:** ticker and name, saved in `data/config/benchmark.json`.
+- **Universe Mapping:** stock list → benchmark, saved in `data/config/universe_benchmarks.json`. Backtest, scanners, sector performance and RRG use the benchmark of the list they run on. An unmapped list uses its market's list mapping, else `^NSEI` / `^GSPC`. Momentum scans keep their own benchmark (default `NIFTYMIDCAP150.NS`, falling back to `^NSEI`).
+- **NSE benchmarks without Yahoo history** (Nifty LargeMidcap 250, Smallcap 50, Midcap 100): built from NSE's daily index file (`ind_close_all`) for the last 10 years, cached in `<bhav_dir>/indices/`. This happens on Download Candle Data or the bhav update when the file is missing or short. After that the daily update adds each session.
 - **Point-in-time universes** (survivorship-free, used for research and future backtest masks):
   - India: `data/universe/nse_pit.parquet`. Each day it holds the top 500 and top 150 stocks by median turnover over the prior 60 sessions, built from NSE bhavcopy since 2010. ETFs are excluded.
   - US: `data/universe/us_pit.parquet`. Built from S&P 500 membership history since 2000, including delisted names.
@@ -30,7 +32,7 @@ Stock Patterns is a desktop scanning, research and backtesting app for Indian (N
   - **Bhavcopy folder:** set by `STOCKPATTERNS_BHAV_DIR`, then `data/config/bhav.json`, then `<data>/bhav_copy`. An optional `symbolchange.csv` there maps renamed symbols.
 - **US: S&P 500 history.** About 1,181 current and past members since 2000, total-return adjusted. Files that ETag-check as unchanged are skipped.
 - **Yahoo (yfinance)** is used only for US ETFs and for benchmark indices that have no file yet.
-- **Download Candle Data** (Actions menu) sends each market to the right source automatically and shows a summary when it finishes.
+- **Download Candle Data** (Actions menu) lists sources, not tabs: India is one entry (all NSE stocks and ETFs from bhavcopy, plus India benchmarks), and each US list is its own entry. It shows a summary when it finishes.
 
 ---
 
@@ -48,7 +50,7 @@ Tabs (some appear only for markets with Show Sector Data or Show News turned on)
 | **Sector Rotation (RRG)** | Relative Rotation Graph built from sector price series against the benchmark: RS-Ratio (x) and RS-Momentum (y), Daily or Weekly, tail length 3/5/8/12. The sector list sits on the left with quadrant and RS Δ%. Hovering a row highlights its trail. |
 | **News** | Google News headlines (India edition) by sector, industry or custom search, tagged RESULTS, POLICY or NEWS. |
 | **Sentiment** | FII/DII sentiment index (0–100) with a one-month history (India). |
-| **Fundamentals** | Analysis (score, seven graded sections, peers, DCF) above the normalised fundamentals tables; list sortable by score. |
+| **Fundamentals** | Analysis (score, seven graded sections, peers, DCF) above the normalised fundamentals tables; list sortable by score. Shows only the tab's own stocks ("X of Y symbols"), with **Download missing** for stocks that have no data yet. |
 | **Insiders** | NSE bulk, block and large deals, plus SEBI PIT insider disclosures (India). |
 
 ---
@@ -101,7 +103,7 @@ Backtests one scan's entry signals as a portfolio over a date range on stored ca
 
 | Group | Options |
 |---|---|
-| Basics | Scan, market, start and end date, initial capital |
+| Basics | Scan, universe (any stock list; the market follows it and the benchmark comes from Universe Mapping), start and end date, initial capital |
 | Entry | **Next open** (default) or signal-day close |
 | Stop | % below entry, ATR multiple (entry − k × ATR14 on the signal day, default k = 2), or no stop |
 | Position size | Risk per trade as % of capital, a fixed amount, or none (equal weight) |
@@ -154,6 +156,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 - **US:** yfinance fundamentals.
 - Normalised to one schema, used by the report card and the Fundamentals tab.
 - **Analysis** (`src/scanners/fundamental_analysis.py`): Growth & Trend, Profitability & Capital Efficiency, Earnings Quality & Cash Flow, Balance Sheet & Solvency, Working Capital & Asset Efficiency, Valuation & Peers (own 5–10y bands, industry medians, DCF), Red Flags. Lender version for banks and NBFCs. Built after each fundamentals download into `analysis.json` per stock and `analysis_summary.csv` per market; rebuild without downloading via Rebuild analysis or `fundamental_analysis.py --market india|us`.
+- Downloads cover every stock of the markets with Show Fundamentals ticked (India and US stored separately); ETF markets are skipped.
 - Downloads run in the background, with per-job progress in the status bar.
 
 ---
@@ -161,8 +164,9 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 ## 12. Settings
 
 - **Symbol Sources:** download NSE index lists (Nifty 50 through Total Market, ETFs) and US lists (S&P 100/500), NSE sector symbols (`data/sectors/combined.csv`) and US industries.
-- **Benchmark Config:** add and remove benchmarks.
-- **Universe Config:** add and edit markets.
+- **Benchmark:** add and remove benchmarks (ticker and name).
+- **Universe Mapping:** a benchmark for each stock list.
+- **Markets Config:** add, edit and order the Markets page tabs (Seq column).
 
 ---
 
@@ -191,7 +195,8 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 ├── portfolio/          holdings, closed trades, exit_checks.json
 ├── fundamentals/       per-market fundamentals
 ├── config/bhav.json    bhavcopy folder, index_map, exclude_symbols
-├── markets.json, benchmark.json, holidays_in.json
+├── config/markets.json, benchmark.json, universe_benchmarks.json
+├── holidays_in.json
 ```
 
 No code reads or writes `data/results`.

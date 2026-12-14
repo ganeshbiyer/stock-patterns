@@ -27,9 +27,28 @@ id="toc-3-daily-routine-after-market-close">3. Daily routine (after
 market close)</a></li>
 <li><a href="#4-header" id="toc-4-header">4. Header</a></li>
 <li><a href="#5-markets-page" id="toc-5-markets-page">5. Markets
-page</a></li>
+page</a>
+<ul>
+<li><a href="#market-breadth" id="toc-market-breadth">Market
+Breadth</a></li>
+<li><a href="#gainers--losers" id="toc-gainers--losers">Gainers /
+Losers</a></li>
+<li><a href="#sector-performance-and-sector-movement"
+id="toc-sector-performance-and-sector-movement">Sector Performance and
+Sector Movement</a></li>
+<li><a href="#rotation-map" id="toc-rotation-map">Rotation Map</a></li>
+<li><a href="#sector-rotation-rrg" id="toc-sector-rotation-rrg">Sector
+Rotation (RRG)</a></li>
+<li><a href="#news-sentiment-fundamentals-insiders"
+id="toc-news-sentiment-fundamentals-insiders">News, Sentiment,
+Fundamentals, Insiders</a></li>
+</ul></li>
 <li><a href="#6-scanners-page" id="toc-6-scanners-page">6. Scanners
-page</a></li>
+page</a>
+<ul>
+<li><a href="#reading-the-research-panel"
+id="toc-reading-the-research-panel">Reading the research panel</a></li>
+</ul></li>
 <li><a href="#7-backtest-page" id="toc-7-backtest-page">7. Backtest
 page</a></li>
 <li><a href="#8-momentum-page" id="toc-8-momentum-page">8. Momentum
@@ -43,8 +62,8 @@ Troubleshooting</a></li>
 <li><a href="#12-where-your-data-lives"
 id="toc-12-where-your-data-lives">12. Where your data lives</a></li>
 </ul></li>
-</ul></nav><main><h1 id="stock-patterns--user-guide">Stock Patterns —
-User Guide</h1>
+</ul></nav><main><h1 id="stock-patterns--user-guide">Stock Patterns — User
+Guide</h1>
 <p><em>Updated 11 December 2026.</em></p>
 <p>This guide covers how to install the app, load data, use each page,
 and run your daily routine. For the full list of what the app can do,
@@ -54,16 +73,21 @@ see <strong>FEATURES.md</strong>.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/stock-patterns</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./run.sh</span>                 <span class="co"># or: .venv/bin/python serve.py 8081</span></span></code></pre></div>
-<p>On Windows, double-click <code>run.bat</code> (or run <code>run.bat</code> in a Command Prompt). It creates <code>.venv</code>, installs the requirements and starts the server the same way.</p>
+<p>On Windows, double-click <code>run.bat</code> (or run
+<code>run.bat</code> in a Command Prompt). It creates
+<code>.venv</code>, installs the requirements and starts the server the
+same way.</p>
 <p>Open <strong>http://localhost:8081</strong> in your browser.</p>
 <ul>
 <li><strong>Data folder.</strong> On first launch the Setup page opens
-with <code>&lt;app folder&gt;/data</code> as the data folder; change it there if
-you want the data elsewhere. The choice is saved in
-<code>&lt;app folder&gt;/.data_dir</code>, so each copy of the app keeps its own
-data. To override it, set <code>STOCKPATTERNS_DATA_DIR</code>.</li>
+with <code>&lt;app folder&gt;/data</code> as the data folder; change it
+there if you want the data elsewhere. The choice is saved in
+<code>&lt;app folder&gt;/.data_dir</code>, so each copy of the app keeps
+its own data. To override it, set
+<code>STOCKPATTERNS_DATA_DIR</code>.</li>
 <li><strong>Installing packages.</strong> Use
-<code>.venv/bin/python -m pip install …</code> (Windows: <code>.venv\Scripts\python -m pip install …</code>). The venv's
+<code>.venv/bin/python -m pip install …</code> (Windows:
+<code>.venv\Scripts\python -m pip install …</code>). The venv's
 <code>pip</code> script points at an old path, so don't call it
 directly.</li>
 <li><strong>After updating Python files</strong> (anything under
@@ -87,9 +111,24 @@ directly.</li>
 need.</li>
 <li>Download US Sector Symbols, if you use US markets.</li>
 </ul></li>
-<li><strong>Settings → Universe Config.</strong> Check each market's
-universe CSV and benchmark, and tick Show in Scanners for the markets
-you want scanned.</li>
+<li><strong>Settings → Benchmark, Universe Mapping, Markets
+Config.</strong>
+<ul>
+<li><strong>Benchmark:</strong> the index tickers you use, with a name
+(e.g. <code>^CRSLDX</code> Nifty 500, <code>NIFTY_LARGEMID250.NS</code>
+Nifty LargeMidcap 250). For an NSE index Yahoo has no history for, the
+name must match NSE's index name; its history is then built from NSE's
+daily index files.</li>
+<li><strong>Universe Mapping:</strong> pick a benchmark for each stock
+list (e.g. <code>nifty500.csv</code> → <code>^CRSLDX</code>). Backtest,
+scanners, sectors and RRG use the benchmark of the list they run on. An
+unmapped list uses its market's benchmark, else <code>^NSEI</code> /
+<code>^GSPC</code>.</li>
+<li><strong>Markets Config:</strong> the tabs on the Markets page
+(country, name, stock list, Seq for tab order). Tick Show in Scanners
+for the markets you want scanned, and Show Fundamentals for the ones
+whose fundamentals you want.</li>
+</ul></li>
 <li><strong>Point the app at your bhavcopy archive.</strong> Create
 <code>data/config/bhav.json</code>:
 <div class="sourceCode" id="cb2"><pre
@@ -98,18 +137,27 @@ Optional keys: <code>index_map</code> (extra NSE index names → ticker
 files) and <code>exclude_symbols</code> (symbols to keep out of the
 universe). You can put a <code>symbolchange.csv</code> in the same
 folder to map renamed stocks.</li>
-<li><strong>Actions → Download Candle Data.</strong> Select the markets.
+<li><strong>Actions → Download Candle Data.</strong> Tick India and the
+US lists you use.
 <ul>
-<li><strong>NSE:</strong> the first run builds full history from the
-bhavcopy archive. This takes a while. Your old candles are kept in
-<code>candles/india_backup_&lt;time&gt;</code>.</li>
+<li><strong>India</strong> is one entry: every NSE stock and ETF comes
+from bhavcopy, plus the India benchmarks. The first run builds full
+history from the bhavcopy archive. This takes a while. Your old candles
+are kept in <code>candles/india_backup_&lt;time&gt;</code>.</li>
 <li><strong>US Stocks:</strong> downloads S&amp;P 500 history, including
 delisted members.</li>
 <li>A summary appears at the end, listing anything that failed.</li>
 </ul></li>
 <li><strong>Actions → Download Fundamental Data.</strong> Choose India
-and/or US, and a refresh age (older than 7, 30 or 90 days, or all). This
-runs in the background, and progress shows in the status bar.</li>
+and/or US, and a refresh age (older than 7, 30 or 90 days, or all). It
+downloads every stock of the markets with Show Fundamentals ticked. This
+runs in the background, and progress shows in the status bar.
+<ul>
+<li>When you add a Markets tab later, open its
+<strong>Fundamentals</strong> tab: it shows "X of Y symbols" and a
+<strong>Download missing</strong> button that fetches only the stocks
+without data.</li>
+</ul></li>
 <li><strong>Actions → Build Market Data.</strong> This pre-computes
 breadth, movers, sectors, rotation, sentiment and insiders.</li>
 <li><strong>Run the scans</strong> from the Actions menu, using the
@@ -236,20 +284,20 @@ and grade (A–D) from seven sections: Growth &amp; Trend, Profitability
 Sheet &amp; Solvency, Working Capital &amp; Asset Efficiency, Valuation
 &amp; Peers, and Red Flags. Each section shows a verdict (Strong / OK /
 Weak), a one-line reason, the numbers and small trend charts. Valuation
-compares P/E, P/B and EV/EBITDA with the stock’s own 5–10 year bands
+compares P/E, P/B and EV/EBITDA with the stock's own 5–10 year bands
 (needs candles) and the median of its industry peers, and has an
 editable DCF calculator. Banks and NBFCs get a lender version (ROE, ROA,
 NPA, equity to assets). The symbol list can be sorted by score or any
 section. Stocks with fewer than 5 years of results have their score
 pulled toward 50.</p>
 <p>The analysis is built at the end of every fundamentals download and
-saved as <code>analysis.json</code> in each stock’s folder plus
+saved as <code>analysis.json</code> in each stock's folder plus
 <code>analysis_summary.csv</code> per market. To rebuild it without
 downloading again, click <strong>Rebuild analysis</strong> on the
 Fundamentals page, or run
 <code>.venv/bin/python src/scanners/fundamental_analysis.py --market india</code>
 (or <code>--market us</code>, optionally
-<code>--symbols TCS,INFY</code>). Screener’s public page has no
+<code>--symbols TCS,INFY</code>). Screener's public page has no
 contingent liabilities or pledge data, and India uses Investments as the
 cash figure.</p>
 <hr />
@@ -303,8 +351,10 @@ adds delivery that isn't directional, and BE-series stocks always show
 <hr />
 <h2 id="7-backtest-page">7. Backtest page</h2>
 <ol type="1">
-<li>Choose the <strong>scan</strong>, <strong>market</strong>,
-<strong>dates</strong> and <strong>capital</strong>.</li>
+<li>Choose the <strong>scan</strong>, <strong>universe</strong> (any
+stock list in <code>data/symbols</code>), <strong>dates</strong> and
+<strong>capital</strong>. There is no market picker: the market follows
+the list, and the benchmark comes from Universe Mapping.</li>
 <li><strong>Entry:</strong> Next open is the default and the more
 realistic choice. Signal-day close assumes you buy at the same close
 that triggered the signal.</li>
@@ -481,5 +531,4 @@ action.</td>
 </tbody>
 </table>
 <p>Back up your data folder regularly.</p>
-<p><em>For research and education. Not investment
-advice.</em></p></main></div></body></html>
+<p><em>For research and education. Not investment advice.</em></p></main></div></body></html>
