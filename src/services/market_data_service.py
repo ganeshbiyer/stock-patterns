@@ -768,6 +768,16 @@ class MarketDataService:
             except Exception as exc:
                 insiders_summary = {"error": str(exc)}
 
+            # ---------- Markets → Indices cards (India and US) ----------
+            try:
+                sys.path.insert(0, str(self.scanner_dir))
+                import indices as _idx  # type: ignore[import-not-found]
+                for _c in ("India", "US"):
+                    _idx.refresh(_c)
+                results["indices"] = "ok"
+            except Exception as exc:
+                results["indices"] = f"error: {exc}"
+
             # ---------- NSE event calendar (results, dividends, fund raising) ----------
             try:
                 sys.path.insert(0, str(self.scanner_dir))

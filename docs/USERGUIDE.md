@@ -81,6 +81,13 @@ The bhavcopy download keeps a file only if its date matches the trading day. On 
 
 Pick a market (NSE Stocks, NSE ETFs, US Stocks, US ETFs) at the top, then a tab. Use **Refresh** to reload the current tab and **Filter** to search for a stock.
 
+### Indices
+Markets opens here. Each card shows an index's daily candles, last close and % change, the day's open, high, low and close, and RSI(14). Choose **1 month**, **3 months**, **6 months** or **1 year** at the top right.
+- **+** lists every available index (all NSE indices and BSE Sensex for India, the main US indices for US). Click one to add it.
+- Hover over a card and click **×** to remove it.
+- **Update** downloads the latest candles. The tab also updates by itself the first time you open it when candles are old, and Build Market Data updates it too.
+- The first NSE-only index you add (one Yahoo doesn't carry, such as Microcap 250) takes a minute or two, while a year of NSE daily files downloads. Those files are cached, so later ones are quick.
+
 ### Market Breadth
 Health of the whole market: advancers and decliners, new highs and lows, % of stocks above each EMA, and RSI extremes. The table's **Scans** column shows which stocks are currently in Fresh Breakout. It updates as soon as a scan runs, without rebuilding market data.
 

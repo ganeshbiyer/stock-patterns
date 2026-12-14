@@ -647,6 +647,17 @@ class Handler(BaseHTTPRequestHandler):
             self._serve_events()
             return
 
+        if path in ("/indices", "/indices-available"):
+            try:
+                from urllib.parse import urlparse, parse_qs
+                sys.path.insert(0, str(SCANNER_DIR))
+                import indices as _idx  # type: ignore[import-not-found]
+                country = parse_qs(urlparse(self.path).query).get("country", ["India"])[0]
+                self._json(200, _idx.get_indices(country) if path == "/indices" else _idx.available(country))
+            except Exception as exc:  # pragma: no cover
+                self._json(500, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/stock-metrics":
             result = fundamentals_service.get_stock_metrics(self.path)
             status = result.pop("status", 200)
@@ -1348,6 +1359,17 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_insiders_refresh(payload)
         elif self.path == "/events-refresh":
             self._handle_events_refresh(payload)
+        elif self.path in ("/indices-refresh", "/indices-config"):
+            try:
+                sys.path.insert(0, str(SCANNER_DIR))
+                import indices as _idx  # type: ignore[import-not-found]
+                country = payload.get("country") or "India"
+                if self.path == "/indices-refresh":
+                    self._json(200, _idx.refresh(country, only=payload.get("only") or None))
+                else:
+                    self._json(200, _idx.save_config(country, payload.get("indices") or []))
+            except Exception as exc:  # pragma: no cover
+                self._json(500, {"ok": False, "error": str(exc)})
         elif self.path == "/momentum-rebalance":
             result = momentum_service.compute_rebalance(
                 scan_key=payload.get("scan_key"),

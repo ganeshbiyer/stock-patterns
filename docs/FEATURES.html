@@ -139,61 +139,76 @@ turned on):</p>
 </thead>
 <tbody>
 <tr class="odd">
+<td><strong>Indices</strong></td>
+<td>First tab; Markets opens on it. One card per index with daily
+candles (1 month, 3 months, 6 months or 1 year), last close and %
+change, the day's OHLC, date and RSI(14). India defaults: Nifty 50, BSE
+Sensex, Nifty Midcap 150, Smallcap 250, Microcap 250, Nifty 500, Nifty
+Bank and India VIX; US: S&amp;P 500, Nasdaq, Dow, Russell 2000, Nasdaq
+100 and VIX. <strong>+</strong> lists the available indices (every NSE
+index plus Sensex, or a US list, plus benchmark.json entries); × on a
+card removes it. The list is saved in
+<code>data/config/indices.json</code>. Candles come from Yahoo, or from
+NSE's daily index file for NSE indices Yahoo lacks. They're updated on
+first view when old, by <strong>Update</strong>, and by Build Market
+Data.</td>
+</tr>
+<tr class="even">
 <td><strong>Market Breadth</strong></td>
 <td>Advancers and decliners, new 20-day and 52-week highs and lows, %
 above EMA 20/50/200, RSI over 70 and under 30. A per-stock table
 includes a live <strong>Scans</strong> column (Fresh Breakout
 membership, read fresh on each load).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Gainers / Losers</strong></td>
 <td>Top movers for 1d, 5d, 1w, 1m, 3m, 6m and 12m.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Sector Performance</strong></td>
 <td>Equal-weighted sector returns for 1m/3m/6m/12m: RS vs benchmark,
 winners and losers, and a peer list per sector.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Sector Movement</strong></td>
 <td>Month-over-month sector rank change, Δ Move and returns, coloured
 green and red.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Rotation Map</strong></td>
 <td>Sector rotation with the top stocks in each sector, for
 1m/3m/6m/12m.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Sector Rotation (RRG)</strong></td>
 <td>Relative Rotation Graph built from sector price series against the
 benchmark: RS-Ratio (x) and RS-Momentum (y), Daily or Weekly, tail
 length 3/5/8/12. The sector list sits on the left with quadrant and RS
 Δ%. Hovering a row highlights its trail.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>News</strong></td>
 <td>Google News headlines (India edition) by sector, industry or custom
 search, tagged RESULTS, POLICY or NEWS.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Sentiment</strong></td>
 <td>FII/DII sentiment index (0–100) with a one-month history
 (India).</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Fundamentals</strong></td>
 <td>Analysis (score, seven graded sections, peers, DCF) above the
 normalised fundamentals tables; list sortable by score. Shows only the
 tab's own stocks ("X of Y symbols"), with <strong>Download
 missing</strong> for stocks that have no data yet.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Insiders</strong></td>
 <td>NSE bulk, block and large deals, plus SEBI PIT insider disclosures
 (India).</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Events</strong></td>
 <td>NSE corporate event calendar (India): upcoming board meetings for
 results, dividends, fund raising and more, with date, days to go,

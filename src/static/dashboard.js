@@ -3004,7 +3004,8 @@ async function showPage(pageId) {
       if (marketsLists && marketsLists.length > 0 && !marketsLists.some(m => m.name === marketTabMarket)) {
         marketTabMarket = marketsLists[0].name;
       }
-      if (savedTab) marketTab = savedTab;
+      // Markets always opens on Indices (its first tab).
+      marketTab = 'indices';
       if (savedSectorPeriod) sectorPeriod = savedSectorPeriod;
       if (savedRotationPeriod) rotationPeriod = savedRotationPeriod;
       const savedSearch = localStorage.getItem('stockpatterns-market-search');
@@ -3029,13 +3030,13 @@ async function showPage(pageId) {
       updateNewsIndustryDropdown(isUs);
 
       // Restore tab button active state + show correct panel
-      ['tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
+      ['tab-market-indices','tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('active');
       });
       const tabBtn = document.getElementById('tab-market-' + marketTab);
       if (tabBtn) tabBtn.classList.add('active');
-      ['market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders','market-panel-events'].forEach(id => {
+      ['market-panel-indices','market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders','market-panel-events'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('active', id === 'market-panel-' + marketTab);
       });
@@ -7401,7 +7402,7 @@ async function loadClosedTrades() {
 // ============ Market Page ============
 
 let marketTabMarket = defaultMarket("India");
-let marketTab = 'breadth';
+let marketTab = 'indices';
 let marketSearchTicker = '';
 let sectorPeriod = '1m';
 let rotationPeriod = '1m';
@@ -7672,13 +7673,13 @@ function setMarketTab(market, clearSearch = true) {
 function switchMarketTab(tab) {
   marketTab = tab;
   localStorage.setItem('stockpatterns-market-tab', tab);
-  ['tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
+  ['tab-market-indices','tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
   const btn = document.getElementById('tab-market-' + tab);
   if (btn) btn.classList.add('active');
-  ['market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders','market-panel-events'].forEach(id => {
+  ['market-panel-indices','market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders','market-panel-events'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === 'market-panel-' + tab);
   });
@@ -8160,7 +8161,9 @@ async function buildMarketData() {
 
 async function loadMarketTab(tab) {
   try {
-    if (tab === 'breadth') {
+    if (tab === 'indices') {
+      await loadIndices();
+    } else if (tab === 'breadth') {
       await loadBreadth();
     } else if (tab === 'movers') {
       await loadMovers();
@@ -8195,6 +8198,250 @@ async function loadMarketTab(tab) {
     }
   }
 }
+
+/* ============ Indices (Markets first tab): daily candle cards ============ */
+let indicesData = null;                 // {country, indices:[{ticker,name,exchange,date,open,high,low,close,change_pct,rsi,bars:[[d,o,h,l,c]]}], stale}
+let indicesMonths = parseInt(localStorage.getItem('stockpatterns-indices-range') || '1', 10) || 1;
+let indicesAvailable = [];
+const indicesAutoUpdated = new Set();   // countries auto-updated this session
+let indicesResizeTimer = null;
+
+function indicesCountry() {
+  return marketCountry(marketTabMarket) === 'US' ? 'US' : 'India';
+}
+
+async function loadIndices() {
+  const grid = document.getElementById('indices-grid');
+  const sel = document.getElementById('indices-range');
+  if (sel) sel.value = String(indicesMonths);
+  const country = indicesCountry();
+  try {
+    const res = await fetch('/indices?country=' + encodeURIComponent(country));
+    const r = await res.json();
+    if (!r.ok) {
+      if (grid) grid.innerHTML = '<div class="empty-state">' + escapeHtml(r.error || 'Could not load indices.') + '</div>';
+      return;
+    }
+    indicesData = r;
+    renderIndices();
+    // First visit this session with missing or old candles: update once.
+    if ((r.stale || []).length && !indicesAutoUpdated.has(country)) {
+      indicesAutoUpdated.add(country);
+      updateIndices(true);
+    }
+  } catch (e) {
+    if (grid) grid.innerHTML = '<div class="empty-state">Error loading indices: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+function setIndicesRange(v) {
+  indicesMonths = parseInt(v, 10) || 1;
+  localStorage.setItem('stockpatterns-indices-range', String(indicesMonths));
+  renderIndices();
+}
+
+function _fmtIdx(v) {
+  if (v === null || v === undefined || isNaN(v)) return '-';
+  return Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderIndices() {
+  const grid = document.getElementById('indices-grid');
+  if (!grid || !indicesData) return;
+  const items = indicesData.indices || [];
+  const status = document.getElementById('indices-status');
+  if (status && !status.dataset.busy) {
+    const n = (indicesData.stale || []).length;
+    status.textContent = n ? n + ' need an update' : '';
+  }
+  if (!items.length) {
+    grid.innerHTML = '<div class="empty-state">No indices. Click + to add one.</div>';
+    return;
+  }
+  let html = '';
+  items.forEach((it, i) => {
+    const up = (it.change_pct || 0) >= 0;
+    const chg = it.change_pct === undefined || it.change_pct === null ? '' :
+      '<span style="color:' + (up ? '#1baf7a' : '#e34948') + ';margin-left:6px;">' + (up ? '+' : '') + Number(it.change_pct).toFixed(2) + '%</span>';
+    const dt = it.date ? new Date(it.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    html += '<div class="index-card">'
+      + '<div class="index-card-remove" title="Remove" onclick="removeIndex(' + i + ')">×</div>'
+      + '<div class="index-card-head"><div><span class="index-card-name">' + escapeHtml(it.name) + '</span>'
+      + (it.exchange ? '<span class="index-card-ex">' + escapeHtml(it.exchange) + '</span>' : '') + '</div>'
+      + '<div class="index-card-price">' + (it.close !== undefined ? _fmtIdx(it.close) : '') + chg + '</div></div>'
+      + (it.close !== undefined
+        ? '<div class="index-card-ohlc">O ' + _fmtIdx(it.open) + ' · H ' + _fmtIdx(it.high) + ' · L ' + _fmtIdx(it.low) + ' · C ' + _fmtIdx(it.close) + '</div>'
+          + '<div class="index-card-meta">' + dt + (it.rsi !== null && it.rsi !== undefined ? '<span style="margin-left:8px;">RSI ' + Math.round(it.rsi) + '</span>' : '') + '</div>'
+        : '<div class="index-card-meta">No candles yet. Click Update.</div>')
+      + '<div class="index-card-chart" data-idx="' + i + '"></div>'
+      + '</div>';
+  });
+  grid.innerHTML = html;
+  grid.querySelectorAll('.index-card-chart').forEach(el => drawIndexChart(el, items[+el.dataset.idx]));
+}
+
+function drawIndexChart(el, it) {
+  const bars0 = (it && it.bars) || [];
+  if (!bars0.length) { el.innerHTML = ''; return; }
+  const lastD = new Date(bars0[bars0.length - 1][0] + 'T00:00:00');
+  const from = new Date(lastD); from.setMonth(from.getMonth() - indicesMonths);
+  const fromIso = from.toISOString().slice(0, 10);
+  const bars = bars0.filter(b => b[0] > fromIso);
+  if (!bars.length) { el.innerHTML = ''; return; }
+  const W = Math.max(200, el.clientWidth || 300), H = 160;
+  const padL = 6, padR = 52, padT = 8, padB = 20;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  let lo = Infinity, hi = -Infinity;
+  bars.forEach(b => { lo = Math.min(lo, b[3]); hi = Math.max(hi, b[2]); });
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+  const y = v => padT + (hi - v) / (hi - lo) * ch;
+  const step = cw / bars.length;
+  const bw = Math.max(1, Math.min(9, step * 0.62));
+  let s = '<svg width="' + W + '" height="' + H + '" style="display:block;">';
+  // Y-axis: 4 rounded levels on the right
+  const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const nice = [1, 2, 2.5, 5, 10].map(m => m * mag).find(m => m >= raw) || raw;
+  for (let v = Math.ceil(lo / nice) * nice; v <= hi; v += nice) {
+    const yy = y(v);
+    s += '<line x1="' + padL + '" x2="' + (padL + cw) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--border)" stroke-width="0.5" opacity="0.6"/>';
+    s += '<text x="' + (W - 4) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="9" fill="var(--muted)">'
+      + Number(v).toLocaleString('en-IN', { maximumFractionDigits: nice < 1 ? 2 : 0 }) + '</text>';
+  }
+  // X-axis: about 4 date labels
+  const every = Math.max(1, Math.round(bars.length / 4));
+  bars.forEach((b, i) => {
+    const cx = padL + step * i + step / 2;
+    if (i % every === Math.floor(every / 2)) {
+      const d = new Date(b[0] + 'T00:00:00');
+      const lbl = indicesMonths >= 12 ? d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      s += '<text x="' + cx + '" y="' + (H - 5) + '" text-anchor="middle" font-size="9" fill="var(--muted)">' + lbl + '</text>';
+    }
+    const [, o, h, l, c] = b;
+    const col = c >= o ? '#1baf7a' : '#e34948';
+    s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + y(h) + '" y2="' + y(l) + '" stroke="' + col + '" stroke-width="1"/>';
+    const top = y(Math.max(o, c)), bot = y(Math.min(o, c));
+    s += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + Math.max(1, bot - top) + '" fill="' + col + '"><title>'
+      + b[0] + '  O ' + o + '  H ' + h + '  L ' + l + '  C ' + c + '</title></rect>';
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+}
+
+window.addEventListener('resize', () => {
+  if (marketTab !== 'indices') return;
+  clearTimeout(indicesResizeTimer);
+  indicesResizeTimer = setTimeout(renderIndices, 150);
+});
+
+async function updateIndices(auto) {
+  const btn = document.getElementById('btn-indices-update');
+  const status = document.getElementById('indices-status');
+  const country = indicesCountry();
+  if (btn) { btn.disabled = true; btn.textContent = 'Updating…'; }
+  if (status) { status.dataset.busy = '1'; status.textContent = 'Downloading candles…'; }
+  setFooterStatus('Updating ' + country + ' index candles…', '#2a78d6');
+  try {
+    const res = await fetch('/indices-refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ country }) });
+    const r = await res.json();
+    if (r.ok) {
+      const miss = Object.entries(r.results || {}).filter(([, v]) => v === 'no data').map(([k]) => k);
+      setFooterStatus('Index candles updated' + (miss.length ? '. No data for ' + miss.join(', ') : '.'), miss.length ? '#e0882c' : '#1baf7a');
+      setTimeout(clearFooterStatus, miss.length ? 15000 : 4000);
+    } else {
+      setFooterStatus('Index update failed: ' + (r.error || 'unknown'), '#e34948');
+    }
+  } catch (e) {
+    setFooterStatus('Index update error: ' + e.message, '#e34948');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Update'; }
+    if (status) delete status.dataset.busy;
+  }
+  if (marketTab === 'indices' && indicesCountry() === country) {
+    const res = await fetch('/indices?country=' + encodeURIComponent(country));
+    const r = await res.json();
+    if (r.ok) { indicesData = r; renderIndices(); }
+  }
+}
+
+async function saveIndicesList(list) {
+  const country = indicesCountry();
+  const res = await fetch('/indices-config', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ country, indices: list }) });
+  return res.json();
+}
+
+function _indicesConfigList() {
+  return (indicesData && indicesData.indices || []).map(it => {
+    const a = indicesAvailable.find(x => x.ticker === it.ticker);
+    const row = { ticker: it.ticker, name: it.name, exchange: it.exchange };
+    if (it.nse_name || (a && a.nse_name)) row.nse_name = it.nse_name || a.nse_name;
+    if (it.source || (a && a.source)) row.source = it.source || a.source;
+    return row;
+  });
+}
+
+async function removeIndex(i) {
+  if (!indicesData) return;
+  const list = _indicesConfigList();
+  list.splice(i, 1);
+  await saveIndicesList(list);
+  await loadIndices();
+}
+
+async function addIndex(ticker) {
+  const a = indicesAvailable.find(x => x.ticker === ticker);
+  if (!a) return;
+  const list = _indicesConfigList();
+  if (list.some(x => x.ticker === ticker)) return;
+  const row = { ticker: a.ticker, name: a.name, exchange: a.exchange };
+  if (a.nse_name) row.nse_name = a.nse_name;
+  if (a.source) row.source = a.source;
+  list.push(row);
+  await saveIndicesList(list);
+  a.shown = true;
+  renderIndicesPicker();
+  const res = await fetch('/indices?country=' + encodeURIComponent(indicesCountry()));
+  const r = await res.json();
+  if (r.ok) { indicesData = r; renderIndices(); }
+  if ((r.stale || []).includes(ticker)) updateIndices(true);
+}
+
+async function toggleIndicesPicker(ev) {
+  if (ev) ev.stopPropagation();
+  const p = document.getElementById('indices-picker');
+  if (!p) return;
+  if (p.style.display === 'flex') { p.style.display = 'none'; return; }
+  p.style.display = 'flex';
+  const list = document.getElementById('indices-picker-list');
+  if (list) list.innerHTML = '<div class="empty-state" style="padding:8px;">Loading…</div>';
+  try {
+    const res = await fetch('/indices-available?country=' + encodeURIComponent(indicesCountry()));
+    const r = await res.json();
+    indicesAvailable = r.ok ? (r.indices || []) : [];
+  } catch (_) { indicesAvailable = []; }
+  renderIndicesPicker();
+  const inp = document.getElementById('indices-picker-search');
+  if (inp) inp.focus();
+}
+
+function renderIndicesPicker() {
+  const list = document.getElementById('indices-picker-list');
+  if (!list) return;
+  const q = ((document.getElementById('indices-picker-search') || {}).value || '').trim().toLowerCase();
+  const rows = indicesAvailable.filter(x => !q || x.name.toLowerCase().includes(q) || x.ticker.toLowerCase().includes(q));
+  if (!rows.length) { list.innerHTML = '<div class="empty-state" style="padding:8px;">No indices found.</div>'; return; }
+  list.innerHTML = rows.map(x =>
+    '<div class="indices-pick-row' + (x.shown ? ' shown' : '') + '"' + (x.shown ? '' : ' onclick="addIndex(\'' + escapeHtml(escapeJsString(x.ticker)) + '\')"') + '>'
+    + '<span>' + escapeHtml(x.name) + ' <span style="color:var(--muted);font-size:0.68rem;">' + escapeHtml(x.exchange || '') + '</span></span>'
+    + '<span style="font-size:0.7rem;color:' + (x.shown ? 'var(--muted)' : 'var(--accent)') + ';">' + (x.shown ? 'Added' : '+ Add') + '</span></div>'
+  ).join('');
+}
+
+document.addEventListener('click', (e) => {
+  const p = document.getElementById('indices-picker');
+  if (p && p.style.display === 'flex' && !e.composedPath().includes(p) && e.target.id !== 'btn-indices-add') p.style.display = 'none';
+});
 
 /* ============ Breadth ============ */
 async function loadBreadth() {

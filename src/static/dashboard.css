@@ -3034,3 +3034,20 @@ body.navy ::-webkit-scrollbar-thumb { background: #1f3a60; }
   #market-panel-breadth.active { overflow-y: auto; }
   #breadth-detail-wrap { flex: none !important; min-height: auto !important; overflow: visible !important; }
 }
+
+/* Markets → Indices cards */
+.indices-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.index-card { position: relative; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px 4px 12px; min-width: 0; }
+.index-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.index-card-name { font-weight: 700; font-size: 0.85rem; color: var(--text); }
+.index-card-ex { font-size: 0.65rem; color: var(--muted); margin-left: 6px; text-transform: uppercase; }
+.index-card-price { font-weight: 700; font-size: 0.85rem; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.index-card-ohlc { font-size: 0.66rem; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.index-card-meta { font-size: 0.66rem; color: var(--muted-dark); font-weight: 600; margin-top: 2px; }
+.index-card-chart { margin-top: 4px; width: 100%; }
+.index-card-remove { position: absolute; top: 2px; right: 6px; font-size: 0.85rem; color: var(--muted); cursor: pointer; display: none; line-height: 1; }
+.index-card:hover .index-card-remove { display: block; }
+.index-card:hover .index-card-price { margin-right: 12px; }
+.indices-pick-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; cursor: pointer; }
+.indices-pick-row:hover { background: var(--bg); }
+.indices-pick-row.shown { cursor: default; opacity: 0.6; }

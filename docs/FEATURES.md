@@ -42,6 +42,7 @@ Tabs (some appear only for markets with Show Sector Data or Show News turned on)
 
 | Tab | What it shows |
 |---|---|
+| **Indices** | First tab; Markets opens on it. One card per index with daily candles (1 month, 3 months, 6 months or 1 year), last close and % change, the day's OHLC, date and RSI(14). India defaults: Nifty 50, BSE Sensex, Nifty Midcap 150, Smallcap 250, Microcap 250, Nifty 500, Nifty Bank and India VIX; US: S&P 500, Nasdaq, Dow, Russell 2000, Nasdaq 100 and VIX. **+** lists the available indices (every NSE index plus Sensex, or a US list, plus benchmark.json entries); × on a card removes it. The list is saved in `data/config/indices.json`. Candles come from Yahoo, or from NSE's daily index file for NSE indices Yahoo lacks. They're updated on first view when old, by **Update**, and by Build Market Data. |
 | **Market Breadth** | Advancers and decliners, new 20-day and 52-week highs and lows, % above EMA 20/50/200, RSI over 70 and under 30. A per-stock table includes a live **Scans** column (Fresh Breakout membership, read fresh on each load). |
 | **Gainers / Losers** | Top movers for 1d, 5d, 1w, 1m, 3m, 6m and 12m. |
 | **Sector Performance** | Equal-weighted sector returns for 1m/3m/6m/12m: RS vs benchmark, winners and losers, and a peer list per sector. |
