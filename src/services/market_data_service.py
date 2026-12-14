@@ -57,9 +57,23 @@ class MarketDataService:
             os.replace(tmp, path)
 
     def _read_cache_if_fresh(self, path: Path):
-        """Return cached data if file exists and its date is today, else None."""
+        """Return cached data if file exists and its date is today, else None.
+
+        Sector caches are also stale when the sector lists (combined.csv or
+        us_industries.csv) changed after the cache was written, so a newly
+        added sector shows up without waiting for the next day.
+        """
         if not path.exists():
             return None
+        if path.parent.name in ("sector_performance", "sector_rotation"):
+            try:
+                cache_mtime = path.stat().st_mtime
+                for src in ("combined.csv", "us_industries.csv"):
+                    f = self.data_dir / "sectors" / src
+                    if f.exists() and f.stat().st_mtime > cache_mtime:
+                        return None
+            except OSError:
+                pass
         try:
             cached = json.loads(path.read_text(encoding="utf-8"))
             if cached.get("date") == date.today().isoformat():
