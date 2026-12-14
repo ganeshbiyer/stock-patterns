@@ -643,6 +643,10 @@ class Handler(BaseHTTPRequestHandler):
             self._serve_insiders_history()
             return
 
+        if path == "/events":
+            self._serve_events()
+            return
+
         if path == "/stock-metrics":
             result = fundamentals_service.get_stock_metrics(self.path)
             status = result.pop("status", 200)
@@ -1342,6 +1346,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_sentiment_refresh(payload)
         elif self.path == "/insiders-refresh":
             self._handle_insiders_refresh(payload)
+        elif self.path == "/events-refresh":
+            self._handle_events_refresh(payload)
         elif self.path == "/momentum-rebalance":
             result = momentum_service.compute_rebalance(
                 scan_key=payload.get("scan_key"),
@@ -1829,6 +1835,23 @@ class Handler(BaseHTTPRequestHandler):
                 "large_count": len(d.get("large", [])),
                 "pit_count": len(result.get("pit", [])),
             })
+        except Exception as exc:  # pragma: no cover
+            self._json(500, {"ok": False, "error": str(exc)})
+
+    # ---------- GET /events, POST /events-refresh (NSE event calendar) ----------
+    def _serve_events(self):
+        try:
+            sys.path.insert(0, str(SCANNER_DIR))
+            from events_calendar import load_events  # type: ignore[import-not-found]
+            self._json(200, load_events())
+        except Exception as exc:  # pragma: no cover
+            self._json(500, {"ok": False, "error": str(exc)})
+
+    def _handle_events_refresh(self, payload):
+        try:
+            sys.path.insert(0, str(SCANNER_DIR))
+            from events_calendar import run_events  # type: ignore[import-not-found]
+            self._json(200, run_events())
         except Exception as exc:  # pragma: no cover
             self._json(500, {"ok": False, "error": str(exc)})
 

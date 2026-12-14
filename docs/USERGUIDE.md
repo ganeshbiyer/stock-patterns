@@ -48,7 +48,7 @@ Do these in order.
    - A summary appears at the end, listing anything that failed.
 5. **Actions → Download Fundamental Data.** Choose India and/or US, and a refresh age (older than 7, 30 or 90 days, or all). It downloads every stock of the markets with Show Fundamentals ticked. This runs in the background, and progress shows in the status bar.
    - When you add a Markets tab later, open its **Fundamentals** tab: it shows "X of Y symbols" and a **Download missing** button that fetches only the stocks without data.
-6. **Actions → Build Market Data.** This pre-computes breadth, movers, sectors, rotation, sentiment and insiders.
+6. **Actions → Build Market Data.** This pre-computes breadth, movers, sectors, rotation, sentiment, insiders and the NSE event calendar.
 7. **Run the scans** from the Actions menu, using the scanner item for each market.
 
 ---
@@ -110,8 +110,10 @@ Shows where each sector sits in its rotation cycle against the benchmark.
 - Hover a row or a trail to highlight that sector.
 - What to look for: sectors entering **Improving** or **Leading**, with trails pointing up and to the right.
 
-### News, Sentiment, Fundamentals, Insiders
-Headlines by sector or custom search; FII/DII sentiment (0–100) with history; normalised fundamentals; and bulk, block and large deals with insider disclosures. Sentiment and Insiders are India only.
+### News, Sentiment, Fundamentals, Insiders, Events
+Headlines by sector or custom search; FII/DII sentiment (0–100) with history; normalised fundamentals; and bulk, block and large deals with insider disclosures. Sentiment, Insiders and Events are India only.
+
+**Events** lists NSE's upcoming corporate events: results, dividends, fund raising and other board meetings. Filter by type, and keep **This tab's stocks only** ticked to see just the tab's list. Events within 7 days are highlighted, so you can avoid buying a breakout right before results. Hover over a row to see NSE's details. Click **Fetch from NSE** to refresh the list; Build Market Data refreshes it too.
 
 **Fundamentals analysis.** Each stock gets a 0–100 score and grade (A–D) from seven sections: Growth & Trend, Profitability & Capital Efficiency, Earnings Quality & Cash Flow, Balance Sheet & Solvency, Working Capital & Asset Efficiency, Valuation & Peers, and Red Flags. Each section shows a verdict (Strong / OK / Weak), a one-line reason, the numbers and small trend charts. Valuation compares P/E, P/B and EV/EBITDA with the stock's own 5–10 year bands (needs candles) and the median of its industry peers, and has an editable DCF calculator. Banks and NBFCs get a lender version (ROE, ROA, NPA, equity to assets). The symbol list can be sorted by score or any section. Stocks with fewer than 5 years of results have their score pulled toward 50.
 
@@ -129,6 +131,7 @@ The analysis is built at the end of every fundamentals download and saved as `an
 3. Click **i** to open the **research panel**. It docks on the right and follows your selection. Use × to unpin it.
 4. **Scan Criteria** (sidebar): adjust the dials, then **Rerun Scans**. Use **Save Criteria** to keep them, or **Restore Defaults** to undo.
 5. **Export** saves the current list as CSV.
+6. A small **coloured square** after a symbol means that India stock has an NSE event in the next 30 days. Orange is Results, green is Dividend, blue is Fund raising and grey is Other. Hover over it for the date and purpose. The markers come from Markets → Events, so fetch that calendar first.
 
 **Cycle-High Breakout** looks for long monthly bases after a big crash. Its chart opens on Monthly / Max, and the stage appears in the chart header:
 - **Watch:** close is just under the ceiling.

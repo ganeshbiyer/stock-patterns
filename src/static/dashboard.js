@@ -634,7 +634,49 @@ function cycleHighDetail(row) {
   return parts.length ? ' • ' + parts.join(' • ') : '';
 }
 
+/* NSE event markers in the Scanners list: a small filled square, coloured like
+   the Markets → Events types, for India stocks with an event in the next 30 days. */
+const EVENT_COLORS = { results: '#e0882c', dividend: '#1baf7a', fund_raising: '#2a78d6', other: '#8a8f98' };
+const EVENT_LABELS = { results: 'Results', dividend: 'Dividend', fund_raising: 'Fund raising', other: 'Other' };
+const EVENT_MARK_DAYS = 30;
+let scanEventsMap = null;   // SYMBOL -> nearest upcoming event
+let scanEventsLoading = false;
+
+async function loadScanEvents() {
+  if (scanEventsLoading) return;
+  scanEventsLoading = true;
+  try {
+    const res = await fetch('/events');
+    const r = await res.json();
+    const map = new Map();
+    if (r.ok) {
+      for (const e of (r.events || [])) {
+        const k = String(e.symbol || '').toUpperCase();
+        if (k && !map.has(k)) map.set(k, e);   // events arrive sorted by date
+      }
+    }
+    scanEventsMap = map;
+  } catch (_) {
+    scanEventsMap = new Map();
+  } finally {
+    scanEventsLoading = false;
+  }
+  renderStockList();
+}
+
+function eventMarkerHtml(row) {
+  if (!scanEventsMap || marketCountry(row.market) !== 'India') return '';
+  const e = scanEventsMap.get(cleanTicker(row.ticker).toUpperCase());
+  if (!e) return '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(e.date + 'T00:00:00') - today) / 86400000);
+  if (days < 0 || days > EVENT_MARK_DAYS) return '';
+  const tip = (EVENT_LABELS[e.category] || 'Event') + ' ' + e.date + ' (' + (days === 0 ? 'today' : 'in ' + days + 'd') + ')' + (e.purpose ? ': ' + e.purpose : '');
+  return ' <span title="' + escapeHtml(tip) + '" style="display:inline-block;width:8px;height:8px;border-radius:1px;margin-left:5px;vertical-align:1px;background:' + (EVENT_COLORS[e.category] || EVENT_COLORS.other) + ';"></span>';
+}
+
 function renderStockList() {
+  if (scanEventsMap === null && !scanEventsLoading) loadScanEvents();
   const rows = getFilteredRows();
   const container = document.getElementById('stock-list');
   if (!container) return;
@@ -679,7 +721,7 @@ function renderStockList() {
 
     const rowClass = isSel ? 'stock-row-selected' : '';
     html += '<tr class="' + rowClass + '" onclick="selectStock(\'' + clean.replace(/'/g, "\\'") + '\', \'' + (r.scan || '').replace(/'/g, "\\'") + '\')">';
-    html += '<td class="text-left" style="color:var(--text);font-weight:600;">' + clean + '</td>';
+    html += '<td class="text-left" style="color:var(--text);font-weight:600;white-space:nowrap;">' + clean + eventMarkerHtml(r) + '</td>';
     html += '<td class="text-left" style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">' + scanLabel + '</td>';
     if (showStatus) html += '<td class="text-left">' + (statusText ? '<span class="stock-status ' + statusClass + '">' + statusText + '</span>' : '') + '</td>';
     html += '<td class="text-right" style="color:var(--text);font-variant-numeric:tabular-nums;">' + close + '</td>';
@@ -2987,13 +3029,13 @@ async function showPage(pageId) {
       updateNewsIndustryDropdown(isUs);
 
       // Restore tab button active state + show correct panel
-      ['tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders'].forEach(id => {
+      ['tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('active');
       });
       const tabBtn = document.getElementById('tab-market-' + marketTab);
       if (tabBtn) tabBtn.classList.add('active');
-      ['market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders'].forEach(id => {
+      ['market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders','market-panel-events'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('active', id === 'market-panel-' + marketTab);
       });
@@ -7578,6 +7620,15 @@ function setMarketTab(market, clearSearch = true) {
     switchMarketTab('breadth');
   }
 
+  // Events (NSE event calendar) is India-specific; hidden for US and ETF tabs.
+  const eventsTab = document.getElementById('tab-market-events');
+  const eventsPanel = document.getElementById('market-panel-events');
+  if (eventsTab) eventsTab.style.display = isInsidersMarket ? '' : 'none';
+  if (eventsPanel) eventsPanel.style.display = isInsidersMarket ? '' : 'none';
+  if (!isInsidersMarket && marketTab === 'events') {
+    switchMarketTab('breadth');
+  }
+
   const fundamentalsTab = document.getElementById('tab-market-fundamentals');
   const fundamentalsPanel = document.getElementById('market-panel-fundamentals');
   // Fundamentals controlled by per-market showFundamentals flag.
@@ -7620,13 +7671,13 @@ function setMarketTab(market, clearSearch = true) {
 function switchMarketTab(tab) {
   marketTab = tab;
   localStorage.setItem('stockpatterns-market-tab', tab);
-  ['tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders'].forEach(id => {
+  ['tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
   const btn = document.getElementById('tab-market-' + tab);
   if (btn) btn.classList.add('active');
-  ['market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders'].forEach(id => {
+  ['market-panel-breadth','market-panel-movers','market-panel-sector','market-panel-sector-movement','market-panel-rrg','market-panel-rotation','market-panel-news','market-panel-sentiment','market-panel-fundamentals','market-panel-insiders','market-panel-events'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === 'market-panel-' + tab);
   });
@@ -8128,6 +8179,8 @@ async function loadMarketTab(tab) {
       await loadFundamentals();
     } else if (tab === 'insiders') {
       await loadInsiders();
+    } else if (tab === 'events') {
+      await loadEvents();
     } else {
       // Unknown tab value — fall back to breadth
       await loadBreadth();
@@ -10676,6 +10729,109 @@ async function loadInsiders() {
     renderInsiders(result);
   } catch (e) {
     detail.innerHTML = '<div class="empty-state">Error loading insiders: ' + e.message + '</div>';
+  }
+}
+
+/* ============ Events (NSE corporate event calendar) ============ */
+let eventsData = null;            // {fetched_at, events:[{symbol, company, purpose, category, details, date}]}
+let eventsUniverse = new Set();
+let eventsCategory = localStorage.getItem('stockpatterns-events-cat') || 'all';
+
+async function loadEvents() {
+  const detail = document.getElementById('events-detail');
+  try {
+    const res = await fetch('/events');
+    const result = await res.json();
+    eventsData = result.ok ? result : null;
+    eventsUniverse = new Set();
+    const m = (marketsLists || []).find(x => x.name === marketTabMarket);
+    if (m && m.universe) {
+      try {
+        const ur = await fetch('/symbols/universe?file=' + encodeURIComponent(m.universe));
+        const ud = await ur.json();
+        if (ud.ok && Array.isArray(ud.symbols)) ud.symbols.forEach(s => eventsUniverse.add(String(s).trim().toUpperCase()));
+      } catch (_) { /* no universe: show all */ }
+    }
+    if (!result.ok) {
+      if (detail) detail.innerHTML = '<div class="empty-state">' + escapeHtml(result.error || 'No event calendar yet.') + '</div>';
+      const sub = document.getElementById('events-subtitle'); if (sub) sub.textContent = '';
+      return;
+    }
+    renderEvents();
+  } catch (e) {
+    if (detail) detail.innerHTML = '<div class="empty-state">Error loading events: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+function setEventsCategory(cat) {
+  eventsCategory = cat;
+  localStorage.setItem('stockpatterns-events-cat', cat);
+  renderEvents();
+}
+
+function renderEvents() {
+  ['all', 'results', 'dividend', 'fund_raising', 'other'].forEach(c => {
+    const el = document.getElementById('events-cat-' + c);
+    if (el) el.classList.toggle('active', c === eventsCategory);
+  });
+  const detail = document.getElementById('events-detail');
+  const sub = document.getElementById('events-subtitle');
+  if (!detail || !eventsData) return;
+  const onlyUni = (document.getElementById('events-universe-only') || {}).checked && eventsUniverse.size > 0;
+  let rows = (eventsData.events || []).filter(e => eventsCategory === 'all' || e.category === eventsCategory);
+  if (onlyUni) rows = rows.filter(e => eventsUniverse.has(String(e.symbol).toUpperCase()));
+  if (marketSearchTicker) rows = rows.filter(e => String(e.symbol).toUpperCase().startsWith(marketSearchTicker.toUpperCase()));
+  const fetched = eventsData.fetched_at ? String(eventsData.fetched_at).replace('T', ' ').slice(0, 16) : '';
+  if (sub) sub.textContent = rows.length + ' event' + (rows.length !== 1 ? 's' : '') + (fetched ? ' · fetched ' + fetched : '');
+  if (!rows.length) {
+    detail.innerHTML = '<div class="empty-state">No upcoming events' + (onlyUni ? ' for ' + escapeHtml(marketTabMarket) + ' stocks' : '') + '.</div>';
+    return;
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const catLabel = EVENT_LABELS;
+  const catColor = EVENT_COLORS;
+  let html = '<table class="sp-table"><thead><tr style="background:var(--panel-bg);">'
+    + '<th class="text-left" style="width:105px;">Date</th><th class="text-right" style="width:60px;">In</th>'
+    + '<th class="text-left" style="width:120px;">Symbol</th><th class="text-left">Company</th>'
+    + '<th class="text-left" style="width:110px;">Type</th><th class="text-left">Purpose</th></tr></thead><tbody>';
+  for (const e of rows) {
+    const d = new Date(e.date + 'T00:00:00');
+    const days = Math.round((d - today) / 86400000);
+    const inTxt = days === 0 ? 'today' : days + 'd';
+    const soon = days <= 7;
+    const sym = String(e.symbol);
+    html += '<tr' + (e.details ? ' title="' + escapeHtml(e.details) + '"' : '') + '>'
+      + '<td class="text-left">' + escapeHtml(e.date) + '</td>'
+      + '<td class="text-right" style="' + (soon ? 'font-weight:600;color:#e0882c;' : 'color:var(--muted);') + '">' + inTxt + '</td>'
+      + '<td class="text-left" style="font-weight:600;">' + escapeHtml(sym) + '</td>'
+      + '<td class="text-left" style="color:var(--muted-dark);">' + escapeHtml(e.company || '') + '</td>'
+      + '<td class="text-left" style="color:' + (catColor[e.category] || 'inherit') + ';"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;margin-right:6px;vertical-align:1px;background:' + (catColor[e.category] || EVENT_COLORS.other) + ';"></span>' + (catLabel[e.category] || '') + '</td>'
+      + '<td class="text-left">' + escapeHtml(e.purpose || '') + '</td>'
+      + '</tr>';
+  }
+  html += '</tbody></table>';
+  detail.innerHTML = html;
+}
+
+async function fetchEventsFromNse() {
+  const btn = document.getElementById('btn-events-fetch');
+  if (btn) { btn.disabled = true; btn.textContent = 'Fetching…'; }
+  setFooterStatus('Fetching NSE event calendar…', '#2a78d6');
+  try {
+    const res = await fetch('/events-refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const r = await res.json();
+    if (r.ok) {
+      setFooterStatus('NSE event calendar: ' + r.count + ' events.', '#1baf7a');
+      scanEventsMap = null;
+      setTimeout(clearFooterStatus, 5000);
+      await loadEvents();
+    } else {
+      setFooterStatus('NSE event calendar failed: ' + (r.error || 'unknown'), '#e34948');
+    }
+  } catch (e) {
+    setFooterStatus('NSE event calendar error: ' + e.message, '#e34948');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Fetch from NSE'; }
   }
 }
 

@@ -42,8 +42,7 @@ layout</a></li>
 <li><a href="#15-known-limits" id="toc-15-known-limits">15. Known
 limits</a></li>
 </ul></li>
-</ul></nav><main><h1 id="stock-patterns--feature-list">Stock Patterns —
-Feature List</h1>
+</ul></nav><main><h1 id="stock-patterns--feature-list">Stock Patterns — Feature List</h1>
 <p><em>Updated 11 December 2026.</em></p>
 <p>Stock Patterns is a desktop scanning, research and backtesting app
 for Indian (NSE) and US equities. It runs locally: a Python server
@@ -194,6 +193,14 @@ missing</strong> for stocks that have no data yet.</td>
 <td>NSE bulk, block and large deals, plus SEBI PIT insider disclosures
 (India).</td>
 </tr>
+<tr class="odd">
+<td><strong>Events</strong></td>
+<td>NSE corporate event calendar (India): upcoming board meetings for
+results, dividends, fund raising and more, with date, days to go,
+purpose and details. Filter by type and by the tab's own stocks.
+Refreshed by Build Market Data or Fetch from NSE; cached in
+<code>market_data/events/events.json</code>.</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -261,6 +268,11 @@ The list narrows when the research panel is docked.</li>
 interval, timeframes Fit, 1W, 1M, 3M, 6M, YTD, 12M, 18M, 3Yr, 5Yr, Max.
 Cycle-High rows open on Monthly/Max with the stage in the chart
 header.</li>
+<li><strong>Event marker.</strong> An India stock with an NSE corporate
+event in the next 30 days shows a small filled square after its symbol.
+The colour matches the Markets → Events type (orange for Results, green
+for Dividend, blue for Fund raising, grey for Other), and the tooltip
+gives the date, days to go and purpose.</li>
 <li><strong>CSV export</strong> of the current list.</li>
 <li><strong>How the Scans Work</strong> (Actions menu) explains every
 scan, including Cycle-High.</li>

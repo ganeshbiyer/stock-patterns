@@ -52,6 +52,7 @@ Tabs (some appear only for markets with Show Sector Data or Show News turned on)
 | **Sentiment** | FII/DII sentiment index (0–100) with a one-month history (India). |
 | **Fundamentals** | Analysis (score, seven graded sections, peers, DCF) above the normalised fundamentals tables; list sortable by score. Shows only the tab's own stocks ("X of Y symbols"), with **Download missing** for stocks that have no data yet. |
 | **Insiders** | NSE bulk, block and large deals, plus SEBI PIT insider disclosures (India). |
+| **Events** | NSE corporate event calendar (India): upcoming board meetings for results, dividends, fund raising and more, with date, days to go, purpose and details. Filter by type and by the tab's own stocks. Refreshed by Build Market Data or Fetch from NSE; cached in `market_data/events/events.json`. |
 
 ---
 
@@ -79,6 +80,7 @@ Six scans run every day for each market that has Show in Scanners turned on. Eac
 - Filters by market, scan (All, VCP, Blue Sky, Multi-Year Base, IPO Base, Donchian, Cycle High) and status (Forming, Fresh Breakout, Played Out).
 - **Stock list.** The Status column hides when a single status is filtered, and the heading shows that status in bold colour. The list narrows when the research panel is docked.
 - **Chart.** SVG candlestick chart, Daily/Weekly/Monthly interval, timeframes Fit, 1W, 1M, 3M, 6M, YTD, 12M, 18M, 3Yr, 5Yr, Max. Cycle-High rows open on Monthly/Max with the stage in the chart header.
+- **Event marker.** An India stock with an NSE corporate event in the next 30 days shows a small filled square after its symbol. The colour matches the Markets → Events type (orange for Results, green for Dividend, blue for Fund raising, grey for Other), and the tooltip gives the date, days to go and purpose.
 - **CSV export** of the current list.
 - **How the Scans Work** (Actions menu) explains every scan, including Cycle-High.
 

@@ -768,6 +768,15 @@ class MarketDataService:
             except Exception as exc:
                 insiders_summary = {"error": str(exc)}
 
+            # ---------- NSE event calendar (results, dividends, fund raising) ----------
+            try:
+                sys.path.insert(0, str(self.scanner_dir))
+                from events_calendar import run_events  # type: ignore[import-not-found]
+                r = run_events()
+                results["events"] = "ok" if r.get("ok") else f"error: {r.get('error')}"
+            except Exception as exc:
+                results["events"] = f"error: {exc}"
+
             market_ok = all(
                 v == "ok"
                 for mres in results.values()

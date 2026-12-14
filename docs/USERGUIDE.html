@@ -39,9 +39,9 @@ Sector Movement</a></li>
 <li><a href="#rotation-map" id="toc-rotation-map">Rotation Map</a></li>
 <li><a href="#sector-rotation-rrg" id="toc-sector-rotation-rrg">Sector
 Rotation (RRG)</a></li>
-<li><a href="#news-sentiment-fundamentals-insiders"
-id="toc-news-sentiment-fundamentals-insiders">News, Sentiment,
-Fundamentals, Insiders</a></li>
+<li><a href="#news-sentiment-fundamentals-insiders-events"
+id="toc-news-sentiment-fundamentals-insiders-events">News, Sentiment,
+Fundamentals, Insiders, Events</a></li>
 </ul></li>
 <li><a href="#6-scanners-page" id="toc-6-scanners-page">6. Scanners
 page</a>
@@ -62,8 +62,7 @@ Troubleshooting</a></li>
 <li><a href="#12-where-your-data-lives"
 id="toc-12-where-your-data-lives">12. Where your data lives</a></li>
 </ul></li>
-</ul></nav><main><h1 id="stock-patterns--user-guide">Stock Patterns — User
-Guide</h1>
+</ul></nav><main><h1 id="stock-patterns--user-guide">Stock Patterns — User Guide</h1>
 <p><em>Updated 11 December 2026.</em></p>
 <p>This guide covers how to install the app, load data, use each page,
 and run your daily routine. For the full list of what the app can do,
@@ -159,7 +158,8 @@ runs in the background, and progress shows in the status bar.
 without data.</li>
 </ul></li>
 <li><strong>Actions → Build Market Data.</strong> This pre-computes
-breadth, movers, sectors, rotation, sentiment and insiders.</li>
+breadth, movers, sectors, rotation, sentiment, insiders and the NSE
+event calendar.</li>
 <li><strong>Run the scans</strong> from the Actions menu, using the
 scanner item for each market.</li>
 </ol>
@@ -273,11 +273,18 @@ sector just moved into it.</li>
 <li>What to look for: sectors entering <strong>Improving</strong> or
 <strong>Leading</strong>, with trails pointing up and to the right.</li>
 </ul>
-<h3 id="news-sentiment-fundamentals-insiders">News, Sentiment,
-Fundamentals, Insiders</h3>
+<h3 id="news-sentiment-fundamentals-insiders-events">News, Sentiment,
+Fundamentals, Insiders, Events</h3>
 <p>Headlines by sector or custom search; FII/DII sentiment (0–100) with
 history; normalised fundamentals; and bulk, block and large deals with
-insider disclosures. Sentiment and Insiders are India only.</p>
+insider disclosures. Sentiment, Insiders and Events are India only.</p>
+<p><strong>Events</strong> lists NSE's upcoming corporate events:
+results, dividends, fund raising and other board meetings. Filter by
+type, and keep <strong>This tab's stocks only</strong> ticked to see
+just the tab's list. Events within 7 days are highlighted, so you can
+avoid buying a breakout right before results. Hover over a row to see
+NSE's details. Click <strong>Fetch from NSE</strong> to refresh the
+list; Build Market Data refreshes it too.</p>
 <p><strong>Fundamentals analysis.</strong> Each stock gets a 0–100 score
 and grade (A–D) from seven sections: Growth &amp; Trend, Profitability
 &amp; Capital Efficiency, Earnings Quality &amp; Cash Flow, Balance
@@ -322,6 +329,11 @@ to unpin it.</li>
 <strong>Rerun Scans</strong>. Use <strong>Save Criteria</strong> to keep
 them, or <strong>Restore Defaults</strong> to undo.</li>
 <li><strong>Export</strong> saves the current list as CSV.</li>
+<li>A small <strong>coloured square</strong> after a symbol means that
+India stock has an NSE event in the next 30 days. Orange is Results,
+green is Dividend, blue is Fund raising and grey is Other. Hover over it
+for the date and purpose. The markers come from Markets → Events, so
+fetch that calendar first.</li>
 </ol>
 <p><strong>Cycle-High Breakout</strong> looks for long monthly bases
 after a big crash. Its chart opens on Monthly / Max, and the stage
