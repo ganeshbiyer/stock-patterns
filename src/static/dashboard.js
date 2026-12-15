@@ -3031,8 +3031,13 @@ async function showPage(pageId) {
       if (marketsLists && marketsLists.length > 0 && !marketsLists.some(m => m.name === marketTabMarket)) {
         marketTabMarket = marketsLists[0].name;
       }
-      // Markets always opens on Indices (its first tab).
+      // Markets opens on Indices (its first tab) when you come from another
+      // page; a browser refresh keeps the tab you were on.
       marketTab = 'indices';
+      if (!_marketInitDone && _isReloadNav() && savedTab && document.getElementById('tab-market-' + savedTab)) {
+        marketTab = savedTab;
+      }
+      _marketInitDone = true;
       if (savedSectorPeriod) sectorPeriod = savedSectorPeriod;
       if (savedRotationPeriod) rotationPeriod = savedRotationPeriod;
       const savedSearch = localStorage.getItem('stockpatterns-market-search');
@@ -7430,6 +7435,13 @@ async function loadClosedTrades() {
 
 let marketTabMarket = defaultMarket("India");
 let marketTab = 'indices';
+let _marketInitDone = false;   // first Markets render in this page load
+function _isReloadNav() {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0];
+    return !!nav && nav.type === 'reload';
+  } catch (_) { return false; }
+}
 let marketSearchTicker = '';
 let sectorPeriod = '1m';
 let rotationPeriod = '1m';
