@@ -8962,7 +8962,8 @@ function addSectorPeersToWatchlist() {
 
 function renderSectorPeers(peers, selectedTicker) {
   const pct = (v) => v != null ? (v >= 0 ? '+' : '') + v.toFixed(2) + '%' : '-';
-  const highlight = selectedTicker ? 'background: var(--accent); color: #fff; font-weight: 700;' : '';
+  // Soft tint plus an accent edge: the green/red figures stay readable.
+  const highlight = selectedTicker ? 'background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 3px 0 0 var(--accent); font-weight: 700;' : '';
 
   let html = '<table class="sp-table"><thead><tr style="background:var(--panel-bg);"><th class="text-center">#</th><th class="text-left">Ticker</th><th class="text-right">Close</th><th class="text-right">Daily</th><th class="text-right">12M</th><th class="text-right">6M</th><th class="text-right">3M</th><th class="text-right">1M</th><th class="text-right">Composite</th></tr></thead><tbody>';
 
