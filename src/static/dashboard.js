@@ -3031,12 +3031,15 @@ async function showPage(pageId) {
       if (marketsLists && marketsLists.length > 0 && !marketsLists.some(m => m.name === marketTabMarket)) {
         marketTabMarket = marketsLists[0].name;
       }
-      // Markets opens on Indices (its first tab) when you come from another
-      // page; a browser refresh keeps the tab you were on.
-      marketTab = 'indices';
-      if (!_marketInitDone && _isReloadNav() && savedTab && document.getElementById('tab-market-' + savedTab)) {
-        marketTab = savedTab;
-      }
+      // Markets opens on Indices (its first tab) on a fresh launch; within the
+      // same browser session (another page and back, or a refresh) it keeps
+      // the tab you were on.
+      // Pages switch in place (showPage), so a return visit in the same page
+      // load must keep the current tab rather than reset to Indices.
+      let _sessTab = null;
+      try { _sessTab = sessionStorage.getItem('stockpatterns-market-tab'); } catch (_) {}
+      const _keep = _marketInitDone ? marketTab : ((_sessTab || _isReloadNav()) ? savedTab : null);
+      marketTab = (_keep && document.getElementById('tab-market-' + _keep)) ? _keep : 'indices';
       _marketInitDone = true;
       if (savedSectorPeriod) sectorPeriod = savedSectorPeriod;
       if (savedRotationPeriod) rotationPeriod = savedRotationPeriod;
@@ -7712,6 +7715,7 @@ function setMarketTab(market, clearSearch = true) {
 function switchMarketTab(tab) {
   marketTab = tab;
   localStorage.setItem('stockpatterns-market-tab', tab);
+  try { sessionStorage.setItem('stockpatterns-market-tab', tab); } catch (_) {}
   ['tab-market-indices','tab-market-breadth','tab-market-movers','tab-market-sector','tab-market-sector-movement','tab-market-rrg','tab-market-rotation','tab-market-news','tab-market-sentiment','tab-market-fundamentals','tab-market-insiders','tab-market-events'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
