@@ -1551,12 +1551,14 @@ function drawChart(hoverIdx) {
     if (dcHigh) {
       const y = yOf(dcHigh);
       parts.push(`<line x1="${plotLeft}" y1="${y}" x2="${plotRight}" y2="${y}" stroke="${t.donchianHigh}" stroke-width="1.5" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>`);
-      parts.push(`<text x="${(plotRight + 6).toFixed(1)}" y="${(y - 5).toFixed(1)}" fill="${t.donchianHigh}" font-size="11" font-weight="700" font-family="system-ui" text-anchor="start">DC-H ${dcHigh.toFixed(2)}</text>`);
+      parts.push(`<rect x="${(plotLeft + 2).toFixed(1)}" y="${((y - 5) - 11).toFixed(1)}" width="${(('DC-H'.length + 1 + dcHigh.toFixed(2).length) * 6.8 + 4).toFixed(1)}" height="14" rx="2" fill="${t.bg}" fill-opacity="0.85"/>`);
+      parts.push(`<text x="${(plotLeft + 4).toFixed(1)}" y="${(y - 5).toFixed(1)}" fill="${t.donchianHigh}" font-size="11" font-weight="700" font-family="system-ui" text-anchor="start">DC-H ${dcHigh.toFixed(2)}</text>`);
     }
     if (dcLow) {
       const y = yOf(dcLow);
       parts.push(`<line x1="${plotLeft}" y1="${y}" x2="${plotRight}" y2="${y}" stroke="${t.donchianLow}" stroke-width="1.5" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>`);
-      parts.push(`<text x="${(plotRight + 6).toFixed(1)}" y="${(y + 16).toFixed(1)}" fill="${t.donchianLow}" font-size="11" font-weight="700" font-family="system-ui" text-anchor="start">DC-L ${dcLow.toFixed(2)}</text>`);
+      parts.push(`<rect x="${(plotLeft + 2).toFixed(1)}" y="${((y + 16) - 11).toFixed(1)}" width="${(('DC-L'.length + 1 + dcLow.toFixed(2).length) * 6.8 + 4).toFixed(1)}" height="14" rx="2" fill="${t.bg}" fill-opacity="0.85"/>`);
+      parts.push(`<text x="${(plotLeft + 4).toFixed(1)}" y="${(y + 16).toFixed(1)}" fill="${t.donchianLow}" font-size="11" font-weight="700" font-family="system-ui" text-anchor="start">DC-L ${dcLow.toFixed(2)}</text>`);
     }
   }
 
