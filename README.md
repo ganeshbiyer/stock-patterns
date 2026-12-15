@@ -21,8 +21,14 @@ A local, end-of-day stock scanning and backtesting dashboard for NSE (India) and
 ![Market Breadth](docs/images/market_breadth.png)
 *Shows Market breadth of Indian and US Stocks*
 
+![Market Indices](docs/images/market_indices.png)
+*Shows EOD Indices Chart and Option to add more*
+
 ![Sector performance](docs/images/sector_performance.png)
 *Sector Performance — equal-weighted constituent returns across periods (click a column to sort)*
+
+![Sector Peers](docs/images/sector_peers.png)
+*Filtering a Stock shows its peer performance under Sector Performance*
 
 ![Stock Fundamentals](docs/images/Fundementals.png)
 *View Analysis based on Stock Fundamentals along with score.*
