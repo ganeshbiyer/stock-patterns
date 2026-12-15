@@ -178,30 +178,39 @@ async function initDataDirs() {
   dataDirsInitialized = true;
 }
 
+// Calendar days per timeframe button (Fit, YTD and Max are handled apart).
 const TIMEFRAME_DAYS = {
-  Fit: null, '1W': 5, '1M': 21, '3M': 63, '6M': 126,
-  YTD: null, '12M': 252, '18M': 378, '3Yr': 756, '5Yr': 1260, Max: null,
+  Fit: null, '1W': 7, '1M': 30, '3M': 91, '6M': 182,
+  YTD: null, '12M': 365, '18M': 547, '3Yr': 1095, '5Yr': 1826, Max: null,
 };
 
-function getISOWWeek(d) {
-  // Return ISO week number of date d
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+// Candle dates are calendar dates: parse them as UTC midnight and use UTC
+// getters only, so the browser's timezone can never shift a bar's day or year.
+function _utcDate(s) {
+  return new Date(String(s).substring(0, 10) + 'T00:00:00Z');
+}
+
+function getISOWeekKey(d) {
+  // ISO week and its week-year: 2024-12-30 is 2025-W01, not 2024-W01.
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const dayNum = t.getUTCDay() || 7;
   t.setUTCDate(t.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  return Math.ceil((((t - yearStart) / 86400000) + 1) / 7);
+  const w = Math.ceil((((t - yearStart) / 86400000) + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`;
 }
 
 function filterByTimeframe(candles, tf) {
-  const days = TIMEFRAME_DAYS[tf];
-  if (days === null) return candles;
   if (candles.length === 0) return candles;
+  const days = TIMEFRAME_DAYS[tf];
+  if (days == null && tf !== 'YTD') return candles;
   // Sort ascending defensively (some CSVs may not be ordered)
-  const sorted = [...candles].sort((a, b) => new Date(a.date.substring(0, 10)) - new Date(b.date.substring(0, 10)));
-  const last = new Date(sorted[sorted.length - 1].date.substring(0, 10) + 'T00:00:00');
-  const cutoff = new Date(last);
-  cutoff.setDate(cutoff.getDate() - days);
-  return sorted.filter(c => new Date(c.date.substring(0, 10) + 'T00:00:00') >= cutoff);
+  const sorted = [...candles].sort((a, b) => _utcDate(a.date) - _utcDate(b.date));
+  const last = _utcDate(sorted[sorted.length - 1].date);
+  const cutoff = tf === 'YTD'
+    ? new Date(Date.UTC(last.getUTCFullYear(), 0, 1))
+    : new Date(last.getTime() - days * 86400000);
+  return sorted.filter(c => _utcDate(c.date) >= cutoff);
 }
 
 function aggregateCandles(candles, iv) {
@@ -209,15 +218,10 @@ function aggregateCandles(candles, iv) {
   const groups = new Map();
   const order = [];
   for (const c of candles) {
-    const d = new Date(c.date.substring(0, 10) + 'T00:00:00');
-    let key;
-    if (iv === 'Weekly') {
-      const y = d.getUTCFullYear();
-      const w = getISOWWeek(d);
-      key = `${y}-W${String(w).padStart(2, '0')}`;
-    } else {
-      key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    }
+    const d = _utcDate(c.date);
+    const key = iv === 'Weekly'
+      ? getISOWeekKey(d)
+      : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
     if (!groups.has(key)) { groups.set(key, []); order.push(key); }
     groups.get(key).push(c);
   }
@@ -1277,6 +1281,14 @@ async function renderChart() {
   // here to avoid building a relative candle URL that 404s against the page
   // URL — which surfaces as "No candle data for <ticker>".
   await initDataDirs();
+
+  // Keep the timeframe buttons and Interval list in step with what is drawn
+  // (the Scanners page HTML loads with Fit / Daily selected).
+  document.querySelectorAll('.tf-btn').forEach(b => {
+    b.classList.toggle('tf-active', b.getAttribute('data-tf') === timeframe);
+  });
+  const _ivSel = document.getElementById('chart-interval');
+  if (_ivSel && _ivSel.value !== interval) _ivSel.value = interval;
 
   const info = document.getElementById('stock-info');
   const placeholder = document.getElementById('chart-placeholder');
