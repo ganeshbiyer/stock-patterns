@@ -459,17 +459,24 @@ async function loadData(market = null) {
 
     // Determine which state directory(ies) to load from
     const stateDirs = [];
+    if (!(marketsLists || []).length) await loadMarkets();
     if (market && market !== 'all') {
       stateDirs.push(`${STATE_DIR}/${market}`);
     } else {
       // Load every configured market's subdir. Market names come from the
       // Universe config (/markets, e.g. "NSE Stocks"); data/config.json still
       // carries legacy names ("Indian Stocks"), so use both, de-duplicated.
+      // "All" covers only the markets shown as Scanners buttons
+      // (showInScanners); old folders of removed or hidden markets are skipped.
       const names = new Set();
-      for (const m of (marketsLists || [])) if (m && m.name) names.add(m.name);
-      for (const m of Object.keys(marketConfig || {})) names.add(m);
+      for (const m of (marketsLists || [])) {
+        if (m && m.name && m.showInScanners !== false) names.add(m.name);
+      }
+      if (!(marketsLists || []).length) {
+        for (const m of Object.keys(marketConfig || {})) names.add(m);
+      }
       for (const m of names) stateDirs.push(`${STATE_DIR}/${m}`);
-      stateDirs.push(STATE_DIR);  // legacy flat dir as fallback
+      if (!(marketsLists || []).length) stateDirs.push(STATE_DIR);  // legacy flat dir
     }
 
     // Load all CSVs from all relevant dirs
