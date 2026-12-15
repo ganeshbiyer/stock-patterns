@@ -17,6 +17,31 @@ A local, end-of-day stock scanning and backtesting dashboard for NSE (India) and
 
 ---
 
+## Screenshots
+![Market Breadth](docs/images/market_breadth.png)
+*Shows Market breadth of Indian and US Stocks*
+
+![Sector performance](docs/images/sector_performance.png)
+*Sector Performance — equal-weighted constituent returns across periods (click a column to sort)*
+
+![Stock Fundamentals](docs/images/Fundementals.png)
+*View Analysis based on Stock Fundamentals along with score.*
+
+![Stock Scanners](docs/images/Scanners.png)
+*Contains a mix of Swing and Positional scanners.*
+
+![Back-Tester](docs/images/Backtest1.png)
+
+![Back-Tester](docs/images/Backtest2.png)
+
+![Back-Tester](docs/images/Backtest3.png)
+*Comprehensive Back-Tester.*
+
+![Momentum Scanner](docs/images/Momentum_Scanner.png)
+*Configure and Run Momentum Scanner with Rebalance.*
+
+---
+
 ## Requirements
 
 - Linux, macOS or Windows 10/11 with Python 3.10 or newer (on Windows, tick *Add python.exe to PATH* when installing, or use the `py` launcher)
@@ -187,28 +212,3 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 ## Disclaimer
 
 For research and education only. End-of-day data, provided as is with no warranty of accuracy or completeness. Nothing in this app is investment advice or a recommendation to buy or sell any security. Do your own research or consult a registered adviser before investing.
-
-
-## Screenshots
-![Market Breadth](docs/images/market_breadth.png)
-*Shows Market breadth of Indian and US Stocks*
-
-![Sector performance](docs/images/sector_performance.png)
-*Sector Performance — equal-weighted constituent returns across periods (click a column to sort)*
-
-![Stock Fundamentals](docs/images/Fundementals.png)
-*View Analysis based on Stock Fundamentals along with score.*
-
-![Stock Scanners](docs/images/Scanners.png)
-*Contains a mix of Swing and Positional scanners.*
-
-![Back-Tester](docs/images/Backtest1.png)
-
-![Back-Tester](docs/images/Backtest2.png)
-
-![Back-Tester](docs/images/Backtest3.png)
-*Comprehensive Back-Tester.*
-
-![Momentum Scanner](docs/images/Momentum_Scanner.png)
-*Configure and Run Momentum Scanner with Rebalance.*
-
