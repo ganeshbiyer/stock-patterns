@@ -203,7 +203,7 @@
     display: flex;
     flex-direction: column;
   }
-  .container { width: 100%; max-width: none; padding: 24px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .container { width: 100%; max-width: none; padding: 24px 8px 2px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #page-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
   /* Header */
@@ -689,7 +689,8 @@
     display: flex;
     justify-content: center;
     gap: 16px;
-    padding: 4px 16px;
+    padding: 2px 16px 0;
+    line-height: 1.3;
     flex-shrink: 0;
     background: transparent !important;
     border: none !important;
