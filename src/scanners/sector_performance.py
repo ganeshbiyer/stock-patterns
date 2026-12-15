@@ -349,7 +349,9 @@ def get_sector_peer_stocks(market: str = DEFAULT_MARKET, sector: str = "", perio
 
     # Symbols are clean (no .NS / .BO); market routes to the right candle
     # subfolder via load_local_candles().
-    sector_symbols = _load_sector_symbols()
+    # NSE combined.csv for Indian markets, us_industries.csv for US (by country).
+    csv_path = COMBINED_CSV if _is_indian_market(market) else US_INDUSTRIES_CSV
+    sector_symbols = _load_sector_symbols(csv_path)
     if sector not in sector_symbols:
         return {
             "ok": False,
