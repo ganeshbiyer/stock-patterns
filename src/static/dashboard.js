@@ -688,6 +688,7 @@ function renderStockList() {
 
   if (rows.length === 0) {
     container.innerHTML = '<div class="empty-state">No stocks match the current filters.</div>';
+    updateListHeader(0);
     return;
   }
 
@@ -737,8 +738,13 @@ function renderStockList() {
   html += '</tbody></table>';
   container.innerHTML = html;
 
+  updateListHeader(rows.length);
+}
+
+// Title and sub line of the Stocks list; runs for an empty list too.
+function updateListHeader(count) {
   const titleEl = document.getElementById('list-title');
-  if (titleEl) titleEl.textContent = `Stocks (${rows.length})`;
+  if (titleEl) titleEl.textContent = `Stocks (${count})`;
   const scanTxt = filterScan === 'all' ? 'All scans' : SCAN_LABELS[filterScan];
   const statusTxt = filterStatus === 'all' ? 'All statuses' : STATUS_LABELS[filterStatus];
   const subEl = document.getElementById('list-sub');
