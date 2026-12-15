@@ -617,7 +617,7 @@ def get_stock_to_sector_map(market: str = DEFAULT_MARKET) -> dict[str, str]:
     AAPL, not AAPL for US).
     Returns empty dict if the source CSV is not available.
     """
-    is_indian = market.lower().startswith("indian") or market.lower().startswith("nse")
+    is_indian = _is_indian_market(market)
     csv_path = COMBINED_CSV if is_indian else US_INDUSTRIES_CSV
     sectors = _load_sector_symbols(csv_path)
     stock_to_sector: dict[str, str] = {}

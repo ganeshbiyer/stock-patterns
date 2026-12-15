@@ -400,6 +400,10 @@ def _is_indian(ticker: str, market: str | None = None) -> bool:
     as ^GSPC (S&P 500) also start with ^ but are not Indian.
     """
     if market:
+        # Country from Markets Config, so names like "Nifty 500" route right.
+        country = _market_country(market)
+        if country is not None:
+            return country.lower() == "india"
         m = market.lower()
         if m.startswith("indian") or m.startswith("nse"):
             return True

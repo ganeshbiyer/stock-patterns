@@ -561,7 +561,7 @@ def run_momentum(market: str, top_n: int | None = None, exit_rank: int | None = 
         }
 
     # ---- ASM/GSM surveillance filter (Indian markets only) ----
-    is_indian = market.lower().startswith("indian") or market.lower().startswith("nse")
+    is_indian = _is_indian_market(market)
     asm_gsm_set = _load_asm_gsm_symbols() if is_indian else set()
     if asm_gsm_set:
         universe = [s for s in universe if s not in asm_gsm_set]
