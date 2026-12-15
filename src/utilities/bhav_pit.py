@@ -36,6 +36,9 @@ import numpy as np
 import pandas as pd
 
 KEEP_SERIES = ("EQ", "BE", "BZ")
+# Rights entitlements (AIRTEL-RE, ABIN-RE1, ...) trade for a few days in EQ;
+# they are not stocks, so they never get candles or a universe slot.
+RIGHTS_RE = re.compile(r"-RE\d*$")
 
 # ETFs trade in the EQ series too, so they must be dropped from the universe by
 # name. Current ETFs come from NSE's list (cached in data/universe/); this
@@ -117,6 +120,7 @@ def read_bhav_dir_files(files) -> pd.DataFrame:
     for c in ("SYMBOL", "SERIES"):
         df[c] = df[c].astype(str).str.strip()
     df = df[df["SERIES"].isin(KEEP_SERIES)]
+    df = df[~df["SYMBOL"].str.contains(RIGHTS_RE)]
     df["DATE"] = pd.to_datetime(df["DATE1"].astype(str).str.strip(), format="%d-%b-%Y")
     for c in COLS[3:]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
@@ -527,11 +531,12 @@ def update(bhav_dir: Path, data_dir: Path, tops=(500, 150), window=60, tol=0.03,
                 "last": f"{(new_dates[-1] if new_dates else last):%Y-%m-%d}", **info}
     candles = data_dir / "candles" / "india"
     candles.mkdir(parents=True, exist_ok=True)
+    rights_removed = _remove_rights_files(candles)
     uni_path = data_dir / "universe" / "nse_pit.parquet"
     etf_fix = _drop_etfs_from_universe(bhav_dir, data_dir, tops, window, symbol_changes)
     if not new_dates and uni_path.exists():
         return {"ok": True, "new_sessions": 0, "message": "already up to date", "last": f"{last:%Y-%m-%d}",
-                "indices_updated": idx_added, "etfs_removed": etf_fix,
+                "rights_removed": rights_removed, "indices_updated": idx_added, "etfs_removed": etf_fix,
                 "delivery": _refresh_delivery(bhav_dir, data_dir)}
 
     try:
@@ -586,11 +591,24 @@ def update(bhav_dir: Path, data_dir: Path, tops=(500, 150), window=60, tol=0.03,
             log = data_dir / "universe" / name
             pd.DataFrame(rows, columns=cols).to_csv(log, mode="a", header=not log.exists(), index=False)
     deliv = _refresh_delivery(bhav_dir, data_dir, force=bool(new_dates))
-    return {"ok": True, "new_sessions": len(new_dates), "indices_updated": idx_added, "etfs_removed": etf_fix,
+    return {"ok": True, "new_sessions": len(new_dates), "rights_removed": rights_removed,
+            "indices_updated": idx_added, "etfs_removed": etf_fix,
             "delivery": deliv,
             "dates": [f"{d:%Y-%m-%d}" for d in new_dates],
             "symbols_updated": appended, "adjustments": ca, "skipped": skipped,
             "last": f"{(new_dates[-1] if new_dates else last):%Y-%m-%d}"}
+
+
+def _remove_rights_files(cdir: Path) -> int:
+    """Delete candle files of rights entitlements left by older builds."""
+    n = 0
+    for f in Path(cdir).glob("*.parquet"):
+        if RIGHTS_RE.search(f.stem):
+            f.unlink(missing_ok=True)
+            n += 1
+    if n:
+        print(f"[bhav] removed {n} rights-entitlement candle files (-RE, -RE1, ...)")
+    return n
 
 
 def rebuild_universe(bhav_dir: Path, data_dir: Path, tops=(500, 150), window=60,

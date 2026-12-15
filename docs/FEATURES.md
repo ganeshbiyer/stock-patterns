@@ -26,7 +26,8 @@ Stock Patterns is a desktop scanning, research and backtesting app for Indian (N
   - The first run builds full history from your bhavcopy archive (`sec_bhavdata_full` files since 2010, plus older `cm` bhav zips). The old candle folder is moved to `candles/india_backup_<timestamp>`.
   - Each daily update downloads the latest bhavcopy from NSE and keeps it only when its date matches. New rows are appended.
   - **Splits and bonuses** are adjusted using NSE's `PREV_CLOSE` against the prior close, confirmed by NSE corporate-action records. Demergers are not adjusted yet.
-  - **Delisted and merged names** keep their files, so old backtests still see them.
+  - **Delisted and merged names** keep their files, so old backtests still see them. Their files are not touched by daily updates.
+  - **Rights entitlements** (`-RE`, `-RE1`, ...) are skipped. The next update deletes any left by older builds.
   - **Index candles** (`^NSEI`, `^CRSLDX`, `^NSEMDCP50`, `NIFTYMIDCAP150.NS`, `^CNXSC`, `^NSEBANK`) are appended from NSE's daily index file.
   - **ETF exclusion:** an ETF name pattern, NSE's ETF list and your own `exclude_symbols` in `data/config/bhav.json`.
   - **Bhavcopy folder:** set by `STOCKPATTERNS_BHAV_DIR`, then `data/config/bhav.json`, then `<data>/bhav_copy`. An optional `symbolchange.csv` there maps renamed symbols.

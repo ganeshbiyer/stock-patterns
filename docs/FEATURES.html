@@ -102,7 +102,10 @@ it only when its date matches. New rows are appended.</li>
 <code>PREV_CLOSE</code> against the prior close, confirmed by NSE
 corporate-action records. Demergers are not adjusted yet.</li>
 <li><strong>Delisted and merged names</strong> keep their files, so old
-backtests still see them.</li>
+backtests still see them. Their files are not touched by daily updates.</li>
+<li><strong>Rights entitlements</strong> (<code>-RE</code>,
+<code>-RE1</code>, ...) are skipped. The next update deletes any left by
+older builds.</li>
 <li><strong>Index candles</strong> (<code>^NSEI</code>,
 <code>^CRSLDX</code>, <code>^NSEMDCP50</code>,
 <code>NIFTYMIDCAP150.NS</code>, <code>^CNXSC</code>,
