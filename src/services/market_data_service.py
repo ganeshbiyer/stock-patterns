@@ -63,7 +63,7 @@ class MarketDataService:
         us_industries.csv) changed after the cache was written, so a newly
         added sector shows up without waiting for the next day.
         """
-        if not path.exists():
+        if not path.exists() or getattr(self, "_force_rebuild", False):
             return None
         if path.parent.name in ("sector_performance", "sector_rotation"):
             try:
@@ -74,6 +74,13 @@ class MarketDataService:
                         return None
             except OSError:
                 pass
+        if path.parent.name in ("breadth", "top_movers"):
+            # Built before today's candle update: stale, rebuild from disk.
+            try:
+                if self._candles_mtime(path) > path.stat().st_mtime:
+                    return None
+            except OSError:
+                pass
         try:
             cached = json.loads(path.read_text(encoding="utf-8"))
             if cached.get("date") == date.today().isoformat():
@@ -81,6 +88,62 @@ class MarketDataService:
         except Exception:
             pass
         return None
+
+    def _candle_folder_newest(self, path: Path) -> float:
+        """Newest candle-file mtime in the market's candle folder (cached 30 s)."""
+        import os
+        import time
+
+        cache = getattr(self, "_candle_mtime_cache", None)
+        if cache is None:
+            cache = self._candle_mtime_cache = {}
+        hit = cache.get(str(path))
+        if hit and time.time() - hit[1] < 30:
+            return hit[0]
+        newest = 0.0
+        if path.is_dir():
+            with os.scandir(path) as it:
+                for e in it:
+                    if e.name.endswith((".parquet", ".csv")):
+                        try:
+                            newest = max(newest, e.stat().st_mtime)
+                        except OSError:
+                            pass
+        cache[str(path)] = (newest, time.time())
+        return newest
+
+    def _candles_mtime(self, cache_path: Path) -> float:
+        """Newest candle mtime for the market a breadth/top-movers cache is for."""
+        market = None
+        try:
+            market = json.loads(cache_path.read_text(encoding="utf-8")).get("market")
+        except Exception:
+            pass
+        sys.path.insert(0, str(self.scanner_dir))
+        import scanner_base  # type: ignore[import-not-found]
+
+        root = Path(scanner_base.config.candles_dir)
+        sub = scanner_base._candle_subfolder("X", market) if market else None
+        folders = [root / sub] if sub else [root / "india", root / "us"]
+        return max((self._candle_folder_newest(f) for f in folders), default=0.0)
+
+    def _clear_candle_cache(self) -> None:
+        """load_local_candles is lru-cached for the server's life: drop it so a
+        rebuild reads today's candles, not the copies loaded before the update.
+        Cleared only when a candle file changed since the last clear."""
+        import time
+
+        try:
+            sys.path.insert(0, str(self.scanner_dir))
+            import scanner_base  # type: ignore[import-not-found]
+            root = Path(scanner_base.config.candles_dir)
+            newest = max(self._candle_folder_newest(root / "india"),
+                         self._candle_folder_newest(root / "us"))
+            if newest > getattr(self, "_candles_cleared_at", 0.0):
+                scanner_base.load_local_candles.cache_clear()
+                self._candles_cleared_at = time.time()
+        except Exception:
+            pass
 
     def _call_scanner(self, module_name: str, func_name: str, *args, **kwargs):
         """Import a scanner module from SCANNER_DIR and call a function."""
@@ -199,6 +262,7 @@ class MarketDataService:
                 "cached": True,
             }
 
+        self._clear_candle_cache()
         result = self._call_scanner("breadth", "run_breadth", market)
         if not result.get("ok"):
             return {"ok": False, "error": result.get("error", "breadth failed"), "market": market}
@@ -239,6 +303,7 @@ class MarketDataService:
                 "cached": True,
             }
 
+        self._clear_candle_cache()
         result = self._call_scanner("top_movers", "run_top_movers", market, period=period, top_n=top_n)
         if not result.get("ok"):
             return {"ok": False, "error": result.get("error", "top movers failed"), "market": market}
@@ -697,6 +762,16 @@ class MarketDataService:
                 except Exception as exc:  # pragma: no cover - filesystem
                     print(f"[build-market-data] us_industries.csv generation failed: {exc}")
 
+            # Build Market Data always recomputes: today's caches may predate
+            # the candle download, and the in-memory candle cache may too.
+            self._force_rebuild = True
+            try:
+                sys.path.insert(0, str(self.scanner_dir))
+                import scanner_base  # type: ignore[import-not-found]
+                scanner_base.load_local_candles.cache_clear()
+            except Exception:
+                pass
+
             results: dict = {}
             for market in markets:
                 market_results = {}
@@ -739,6 +814,7 @@ class MarketDataService:
                     market_results["rotation_all"] = f"error: {exc}"
 
                 results[market] = market_results
+            self._force_rebuild = False
 
             # ---------- FII/DII Sentiment (NSE, runs once regardless of market) ----------
             try:
@@ -798,6 +874,8 @@ class MarketDataService:
             return {"ok": all_ok, "markets": results, "insiders": insiders_summary}
         except Exception as exc:  # pragma: no cover
             return {"ok": False, "error": str(exc), "status": 500}
+        finally:
+            self._force_rebuild = False
 
     # ------------------------------------------------------------------ #
     # Download NSE indexes
