@@ -71,6 +71,7 @@ mod_ipo = importlib.import_module("ipo_base")
 mod_donchian = importlib.import_module("donchian")
 mod_cycle = importlib.import_module("cycle_high")
 mod_car = importlib.import_module("car_darvas")
+mod_ftl = importlib.import_module("follow_leaders")
 
 SCREENS = [
     ("VCP", mod_vcp.scan_vcp, {"period": "6mo"}),
@@ -80,6 +81,7 @@ SCREENS = [
     ("Donchian breakout", mod_donchian.scan_donchian, {"period": "6mo"}),
     ("Cycle-high breakout", mod_cycle.scan_cycle_high, {"period": "max"}),
     ("CAR + Darvas", mod_car.scan_car_darvas, {"period": "2y"}),
+    ("Follow The Leaders", mod_ftl.scan_follow_leaders, {"period": "2y"}),
 ]
 
 STATE_DIR: Path = DATA_DIR / "scanner" / "screen_state"
@@ -114,6 +116,8 @@ DIAG_COLS = [
     "months_in_base", "months_since_breakout",
     # CAR + Darvas (weekly check on daily CAR)
     "car", "car_run", "car_trigger",
+    # Follow The Leaders (tight box after a big run)
+    "box_days", "box_depth_pct", "runup_pct", "rs_rank",
 ]
 
 # Schema for scanner state files (forming.csv, fresh_breakouts.csv, played_out.csv).
@@ -158,6 +162,10 @@ STATE_SCHEMA = {
     "car": (float, int, type(None)),
     "car_run": (float, int, type(None)),
     "car_trigger": (float, int, type(None)),
+    "box_days": (float, int, type(None)),
+    "box_depth_pct": (float, int, type(None)),
+    "runup_pct": (float, int, type(None)),
+    "rs_rank": (float, int, type(None)),
 }
 STATE_REQUIRED = ["ticker", "scan", "status"]
 

@@ -150,6 +150,22 @@ SCAN_REGISTRY = {
             "rs_lookback": 90,
         },
     },
+    "Follow The Leaders": {
+        "module": "follow_leaders",
+        "fn": "scan_follow_leaders",
+        "defaults": {
+            "period": "2y",
+            "lead_days": 126,
+            "min_runup_pct": 100.0,
+            "rs_rank_min": 90.0,
+            "near_high_pct": 15.0,
+            "box_min": 10,
+            "box_max": 25,
+            "max_depth_pct": 15.0,
+            "vol_dryup_max": 1.0,
+            "rs_lookback": 90,
+        },
+    },
 }
 
 # Default risk / sizing parameters.
@@ -229,6 +245,8 @@ _INDICATOR_PARAM_KEYS = {
     "IPO base": (),
     "Donchian breakout": ("donchian_period",),
     "CAR + Darvas": ("car_days", "buffer_days", "car_lookback"),
+    "Follow The Leaders": ("lead_days", "min_runup_pct", "near_high_pct", "box_min",
+                           "box_max", "max_depth_pct", "vol_dryup_max"),
 }
 
 
@@ -466,6 +484,12 @@ def _indicator_frame(df: pd.DataFrame, scan: str, params: dict) -> pd.DataFrame:
         for col in ("car", "car_run", "car_trigger", "car_signal", "car_live_trigger"):
             ind[col] = cf[col].to_numpy()
 
+    elif scan == "Follow The Leaders":
+        from follow_leaders import ftl_base  # type: ignore[import-not-found]
+        fb = ftl_base(df, p)
+        for col in fb.columns:
+            ind["ftl_" + col] = fb[col].to_numpy()
+
     return ind
 
 
@@ -595,6 +619,11 @@ def _eval_signal(scan: str, ind: pd.DataFrame, i: int, params: dict) -> tuple[bo
         criteria_passed = sum([c2, c3, c4])
         passed = int(c1) * (1 + criteria_passed)
 
+    elif scan == "Follow The Leaders":
+        sig = bool(_v(row, "ftl_signal", False))
+        detail = {"box_high": float(_v(row, "ftl_box_high")), "box_low": float(_v(row, "ftl_box_low"))}
+        return sig, detail
+
     elif scan == "CAR + Darvas":
         sig = bool(_v(row, "car_signal", False))
         detail = {"car": float(_v(row, "car")), "car_trigger": float(_v(row, "car_trigger"))}
@@ -605,6 +634,28 @@ def _eval_signal(scan: str, ind: pd.DataFrame, i: int, params: dict) -> tuple[bo
         detail = {}
 
     return (passed >= min_criteria), detail
+
+
+def _ftl_finish(ind: pd.DataFrame, params: dict, rs_rank) -> None:
+    """Follow The Leaders: add ftl_signal, live_trigger and box_stop to `ind`.
+
+    rs_rank is the stock's universe percentile of its lead_days return
+    (aligned with ind), or None. box_stop = the low of the box behind the
+    signal / trigger on that row (the Box low stop).
+    """
+    from follow_leaders import ftl_finish  # type: ignore[import-not-found]
+    base = pd.DataFrame({c[4:]: ind[c].to_numpy() for c in ind.columns if c.startswith("ftl_")
+                         and c not in ("ftl_signal",)}, index=ind.index)
+    fin = ftl_finish(base, ind["close"].to_numpy(dtype=float), rs_rank, params)
+    bl = fin["box_low"].to_numpy(dtype=float)
+    setup = fin["setup"].to_numpy(dtype=bool)
+    prev = np.full(len(fin), np.nan)
+    if len(fin) > 1:
+        prev[1:] = np.where(setup[:-1], bl[:-1], np.nan)
+    ind["ftl_signal"] = fin["ftl_signal"].to_numpy(dtype=bool)
+    ind["live_trigger"] = fin["ftl_live_trigger"].to_numpy(dtype=float)
+    ind["box_stop"] = prev
+    ind["ftl_rs_rank"] = fin["rs_rank"].to_numpy(dtype=float)
 
 
 def _signal_series(scan: str, ind: pd.DataFrame, params: dict) -> np.ndarray:
@@ -659,6 +710,10 @@ def _signal_series(scan: str, ind: pd.DataFrame, params: dict) -> np.ndarray:
         passed = c1.astype(int) * (1 + c2.astype(int) + c3 + rs_ok)
     elif scan == "CAR + Darvas":
         return ind["car_signal"].fillna(False).to_numpy(dtype=bool)
+    elif scan == "Follow The Leaders":
+        if "ftl_signal" not in ind.columns:
+            _ftl_finish(ind, p, None)
+        return ind["ftl_signal"].fillna(False).to_numpy(dtype=bool)
     else:
         return np.zeros(len(ind), dtype=bool)
     return (passed >= min_criteria).to_numpy(dtype=bool)
@@ -735,7 +790,7 @@ def _nb_shares(price, equity_now, cash, notional, sizing_risk, stop_pct,
 @njit(cache=True)
 def _nb_day_loop(
     open_, high, low, close, has_bar, sig, score, tb, adv, row, prev_close0, atr,
-    trig, entry_at_trigger,
+    trig, entry_at_trigger, boxstop, stop_box, box_atr_off,
     initial_capital, max_concurrent, compound,
     stop_pct, trail_pct, tp, stop_atr_mult, trail_atr_mult,
     entry_at_close, reentry_cooldown, max_hold, buy_limit, skip_profit_day,
@@ -800,7 +855,16 @@ def _nb_day_loop(
                     filled += 1
                 # ATR known before today's open = signal day's ATR (i - 1)
                 a_ref = atr[s, i - 1] if i > 0 else np.nan
-                if np.isfinite(stop_atr_mult):
+                if stop_box:
+                    # Box low of the signal's box: today's row for a buy-stop
+                    # fill, the signal day's row for a next-open fill.
+                    lvl = boxstop[s, i] if entry_at_trigger else (boxstop[s, i - 1] if i > 0 else np.nan)
+                    if box_atr_off > 0.0:
+                        lvl = lvl - box_atr_off * a_ref if (np.isfinite(a_ref) and a_ref > 0.0) else np.nan
+                    if not np.isfinite(lvl) or lvl <= 0.0 or lvl >= price:
+                        continue
+                    sp_eff = (price - lvl) / price * 100.0
+                elif np.isfinite(stop_atr_mult):
                     if not (np.isfinite(a_ref) and a_ref > 0.0) or price <= 0.0:
                         continue  # ATR stop needs an ATR value
                     sp_eff = stop_atr_mult * a_ref / price * 100.0
@@ -999,7 +1063,14 @@ def _nb_day_loop(
                         continue
                     price = close[s, i]
                     a_ref = atr[s, i]
-                    if np.isfinite(stop_atr_mult):
+                    if stop_box:
+                        lvl = boxstop[s, i]
+                        if box_atr_off > 0.0:
+                            lvl = lvl - box_atr_off * a_ref if (np.isfinite(a_ref) and a_ref > 0.0) else np.nan
+                        if not np.isfinite(lvl) or lvl <= 0.0 or lvl >= price:
+                            continue
+                        sp_eff = (price - lvl) / price * 100.0
+                    elif np.isfinite(stop_atr_mult):
                         if not (np.isfinite(a_ref) and a_ref > 0.0) or price <= 0.0:
                             continue  # ATR stop needs an ATR value
                         sp_eff = stop_atr_mult * a_ref / price * 100.0
@@ -1115,6 +1186,7 @@ def backtest_universe(
     trailing_stop_mode: str = DEFAULT_TRAILING_STOP_MODE,
     stop_basis: str = DEFAULT_STOP_BASIS,
     stop_atr_mult: float | None = DEFAULT_STOP_ATR_MULT,
+    stop_box_atr: float | None = 0.0,
     trailing_atr_mult: float | None = DEFAULT_TRAILING_ATR_MULT,
     atr_period: int = DEFAULT_ATR_PERIOD,
     slippage_pct: float = DEFAULT_SLIPPAGE_PCT,
@@ -1291,6 +1363,16 @@ def backtest_universe(
         if risk_mode != RISK_PCT and risk_amount and float(risk_amount) > 0 and stop_atr:
             sizing_mode = "risk_based"
 
+    # Box low stop (Follow The Leaders): stop = the signal's box low minus
+    # stop_box_atr x ATR (0 = at the box low). Per trade, like the ATR stop.
+    stop_box = stop_basis == "box" and stop_loss_mode != "none" and not disable_stop_loss
+    box_atr_off = max(0.0, float(stop_box_atr or 0.0)) if stop_box else 0.0
+    if stop_box:
+        stop_pct = None
+        stop_atr = None
+        if risk_mode != RISK_PCT and risk_amount and float(risk_amount) > 0:
+            sizing_mode = "risk_based"
+
     trail_pct = None
     trail_atr = None
     if trailing_stop_mode == "pct":
@@ -1302,7 +1384,7 @@ def backtest_universe(
         if trail_atr <= 0:
             trail_atr = None
     atr_period = max(1, int(atr_period or DEFAULT_ATR_PERIOD))
-    need_atr = stop_atr is not None or trail_atr is not None
+    need_atr = stop_atr is not None or trail_atr is not None or box_atr_off > 0
 
     tp = float(take_profit_pct) if take_profit_pct else None
     if tp is not None and tp <= 0:
@@ -1362,8 +1444,15 @@ def backtest_universe(
     PREV0 = np.full(n_syms, np.nan)
     ATR = np.full((n_syms, n_days), np.nan)
     TRIG = np.full((n_syms, n_days), np.nan)
+    BOXSTOP = np.full((n_syms, n_days), np.nan)
     if entry_at_trigger:
         entry_at_close = False
+
+    ftl_ranks = None
+    if scan == "Follow The Leaders":
+        from follow_leaders import rs_rank_panel  # type: ignore[import-not-found]
+        ftl_ranks = rs_rank_panel({t: d["Close"] for t, d in full_candles.items()},
+                                  int(params.get("lead_days", 126)))
 
     for si, ticker in enumerate(sym_list):
         full_df = full_candles[ticker]
@@ -1381,6 +1470,10 @@ def backtest_universe(
         # Indicators, RS, trend-break and rvol all use FULL history (warm-up),
         # then everything is aligned to the backtest calendar.
         ind["rs_pct"] = _fill_rs(ind, full_df["Close"], benchmark_full, rs_lookback)
+        if scan == "Follow The Leaders":
+            rr = (ftl_ranks[ticker].reindex(ind.index).to_numpy(dtype=float)
+                  if ftl_ranks is not None and ticker in ftl_ranks.columns else None)
+            _ftl_finish(ind, params, rr)
         sig_full = _signal_series(scan, ind, params)
         vol = ind["volume"]
         rvol = (vol / vol.rolling(20, min_periods=20).mean().where(lambda x: x > 0)).to_numpy(dtype=float)
@@ -1401,9 +1494,14 @@ def backtest_universe(
         HB[si, ok] = True
         SIG[si, ok] = sig_full[p]
         if entry_at_trigger:
-            if "car_live_trigger" not in ind.columns:
-                raise ValueError("Entry 'At trigger' needs a scan with a trigger (CAR + Darvas).")
-            TRIG[si, ok] = ind["car_live_trigger"].to_numpy(dtype=float)[p]
+            tcol = "live_trigger" if "live_trigger" in ind.columns else "car_live_trigger"
+            if tcol not in ind.columns:
+                raise ValueError("Entry 'At trigger' needs a scan with a trigger (CAR + Darvas, Follow The Leaders).")
+            TRIG[si, ok] = ind[tcol].to_numpy(dtype=float)[p]
+        if stop_box:
+            if "box_stop" not in ind.columns:
+                raise ValueError("Stop type 'Box low' needs the Follow The Leaders scan.")
+            BOXSTOP[si, ok] = ind["box_stop"].to_numpy(dtype=float)[p]
         if rank_by == "rs":
             sc = ind["rs_pct"].to_numpy(dtype=float)[p]
         elif rank_by == "rvol":
@@ -1445,7 +1543,7 @@ def backtest_universe(
     cap = float(capital_per_trade) if capital_per_trade and capital_per_trade > 0 else -1.0
     n_tr, cash, cash_g = _nb_day_loop(
         O, H, L, C, HB, SIG, SCORE, TB, ADV, ROW, PREV0, ATR,
-        TRIG, bool(entry_at_trigger),
+        TRIG, bool(entry_at_trigger), BOXSTOP, bool(stop_box), float(box_atr_off),
         initial_capital, max_concurrent, bool(compound),
         stop_pct if stop_pct else np.nan, trail_pct if trail_pct else np.nan, tp if tp else np.nan,
         stop_atr if stop_atr else np.nan, trail_atr if trail_atr else np.nan,
@@ -1566,7 +1664,8 @@ def backtest_universe(
         "final_capital_realized": round(final_capital_realized, 4),
         "effective_stop_loss_pct": stop_pct,
         "effective_trailing_stop_pct": trail_pct,
-        "stop_basis": "atr" if stop_atr else ("pct" if stop_pct else "none"),
+        "stop_basis": "box" if stop_box else ("atr" if stop_atr else ("pct" if stop_pct else "none")),
+        "effective_stop_box_atr": box_atr_off if stop_box else None,
         "effective_stop_atr_mult": stop_atr,
         "trailing_stop_mode": trailing_stop_mode if (trail_pct or trail_atr) else "none",
         "effective_trailing_atr_mult": trail_atr,
@@ -1763,7 +1862,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="Trailing-stop mode: none / pct / atr (default: none)")
     parser.add_argument("--trailing-atr-mult", type=float, default=DEFAULT_TRAILING_ATR_MULT,
                         help="ATR multiple for --trailing-stop-mode atr (default: 3.0)")
-    parser.add_argument("--stop-basis", default=DEFAULT_STOP_BASIS, choices=["pct", "atr"],
+    parser.add_argument("--stop-box-atr", type=float, default=0.0,
+                        help="ATRs below the box low for --stop-basis box (default 0)")
+    parser.add_argument("--stop-basis", default=DEFAULT_STOP_BASIS, choices=["pct", "atr", "box"],
                         help="Stop placement: pct (stop %% below entry) or atr (default: pct)")
     parser.add_argument("--stop-atr-mult", type=float, default=DEFAULT_STOP_ATR_MULT,
                         help="ATR multiple for --stop-basis atr (default: 2.0)")
@@ -1834,6 +1935,7 @@ def main(argv: list[str] | None = None) -> int:
         trailing_atr_mult=args.trailing_atr_mult,
         stop_basis=args.stop_basis,
         stop_atr_mult=args.stop_atr_mult,
+        stop_box_atr=args.stop_box_atr,
         atr_period=args.atr_period,
         slippage_pct=args.slippage,
         charges_pct=args.charges,

@@ -146,6 +146,11 @@ The analysis is built at the end of every fundamentals download and saved as `an
 - **ATH test:** within 5% of the old peak.
 - **ATH breakout:** above the old peak.
 
+**Follow The Leaders** (Mark Minervini) buys stocks that are already leaders, not cheap laggards. A leader has more than doubled off its 6-month low, or ranks in the top 10% of the universe on 6-month return. It then rests in a tight box (10 to 25 days, no deeper than 15%) within 15% of its 52-week high while volume dries up.
+- **Forming:** the box holds today. Put a buy-stop at the box high, shown on the chart as Pivot (box high).
+- **Fresh Breakout:** today's close is above yesterday's box high.
+- To backtest it the way it's traded, use Entry **At trigger** and Stop **Box low**.
+
 ### Reading the research panel
 - **Report card** (India): each section is Good, OK or Weak, with reasons. Check **Red flags** first.
 - **Delivery bars:** each bar is one session.
@@ -159,8 +164,8 @@ The analysis is built at the end of every fundamentals download and saved as `an
 ## 7. Backtest page
 
 1. Choose the **scan**, **universe** (any stock list in `data/symbols`), **dates** and **capital**. There is no market picker: the market follows the list, and the benchmark comes from Universe Mapping.
-2. **Entry:** Next open is the default and the more realistic choice. Signal-day close assumes you buy at the same close that triggered the signal.
-3. **Stop:** % below entry, ATR multiple, or no stop.
+2. **Entry:** Next open is the default and the more realistic choice. Signal-day close assumes you buy at the same close that triggered the signal. **At trigger** places a buy-stop at the scan's trigger and fills at the higher of the open and the trigger. CAR + Darvas uses last week's high, and Follow The Leaders uses the box high.
+3. **Stop:** % below entry, ATR multiple, **Box low**, or no stop. Box low works only with Follow The Leaders: the stop is the box low of the trade's own setup. Set **ATR below box** to 1 to put it one ATR below the box low; 0 keeps it at the box low. With Risk/Trade set, the position size comes from that stop distance.
 4. **Position size:** risk % of capital, a fixed amount, or none (equal weight).
 5. **Trailing:** none, fixed %, or ATR Chandelier.
 6. **Exits:**

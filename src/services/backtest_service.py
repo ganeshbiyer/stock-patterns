@@ -268,6 +268,16 @@ class BacktestService:
                 trailing_atr_mult = None
             if stop_basis != "atr" or stop_loss_mode == "none":
                 stop_atr_mult = None
+            stop_box_atr = payload.get("stop_box_atr")
+            if stop_basis == "box" and stop_loss_mode != "none":
+                stop_loss_pct = None      # stop = the signal's box low
+                stop_loss_value = None
+                try:
+                    stop_box_atr = max(0.0, float(stop_box_atr or 0.0))
+                except (TypeError, ValueError):
+                    stop_box_atr = 0.0
+            else:
+                stop_box_atr = None
 
             job = {
                 "job_id": job_id,
@@ -291,6 +301,7 @@ class BacktestService:
                 "trailing_stop_mode": trailing_stop_mode,
                 "stop_basis": stop_basis,
                 "stop_atr_mult": stop_atr_mult,
+                "stop_box_atr": stop_box_atr,
                 "trailing_atr_mult": trailing_atr_mult,
                 "atr_period": atr_period,
                 "rank_by": rank_by,
@@ -618,6 +629,16 @@ class BacktestService:
                 trailing_atr_mult = None
             if stop_basis != "atr" or stop_loss_mode == "none":
                 stop_atr_mult = None
+            stop_box_atr = payload.get("stop_box_atr")
+            if stop_basis == "box" and stop_loss_mode != "none":
+                stop_loss_pct = None      # stop = the signal's box low
+                stop_loss_value = None
+                try:
+                    stop_box_atr = max(0.0, float(stop_box_atr or 0.0))
+                except (TypeError, ValueError):
+                    stop_box_atr = 0.0
+            else:
+                stop_box_atr = None
 
             slippage_pct = float(payload.get("slippage_pct", 0.22))
             charges_pct = float(payload.get("charges_pct", 0.10))
@@ -659,6 +680,7 @@ class BacktestService:
                 trailing_stop_mode=trailing_stop_mode,
                 stop_basis=stop_basis,
                 stop_atr_mult=stop_atr_mult,
+                stop_box_atr=stop_box_atr,
                 trailing_atr_mult=trailing_atr_mult,
                 atr_period=atr_period,
                 rank_by=rank_by,
@@ -704,6 +726,7 @@ class BacktestService:
                 "trailing_stop_mode": trailing_stop_mode,
                 "stop_basis": stop_basis,
                 "stop_atr_mult": stop_atr_mult,
+                "stop_box_atr": stop_box_atr,
                 "trailing_atr_mult": trailing_atr_mult,
                 "atr_period": atr_period,
                 "rank_by": rank_by,
@@ -745,6 +768,7 @@ class BacktestService:
                         "stop_loss_value",
                         "trailing_stop_mode",
                         "stop_basis",
+                        "stop_box_atr",
                         "atr_period",
                         "rank_by",
                         "compound",

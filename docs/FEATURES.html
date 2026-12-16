@@ -228,7 +228,7 @@ Refreshed by Build Market Data or Fetch from NSE; cached in
 </table>
 <hr />
 <h2 id="4-pattern-scanners">4. Pattern scanners</h2>
-<p>Six scans run every day for each market that has Show in Scanners
+<p>Eight scans run every day for each market that has Show in Scanners
 turned on. Each scan has tunable criteria and a "minimum criteria"
 threshold.</p>
 <table>
@@ -267,6 +267,19 @@ an EMA 200 trend filter.</td>
 <td>Monthly setup: an old cycle peak, a crash of 60% or more, a
 multi-year base under a lower-high ceiling, then a monthly close above
 that ceiling. Stages: Watch, Breakout, ATH test, ATH breakout.</td>
+</tr>
+<tr class="odd">
+<td><strong>CAR + Darvas</strong></td>
+<td>The cumulative average return since the year high rises 10 days in a
+row; the trigger is that week's high.</td>
+</tr>
+<tr class="even">
+<td><strong>Follow The Leaders</strong></td>
+<td>Mark Minervini's "buy the leader": the box high is at least 100%
+above the 6-month low, or the 6-month return is in the universe's top
+10%. Then a tight 10–25 bar box no deeper than 15%, within 15% of the
+52-week high, with box volume at or below the 50-day average. The pivot
+is the box high; a close above it is the breakout.</td>
 </tr>
 </tbody>
 </table>
@@ -345,12 +358,17 @@ capital</td>
 </tr>
 <tr class="even">
 <td>Entry</td>
-<td><strong>Next open</strong> (default) or signal-day close</td>
+<td><strong>Next open</strong> (default), signal-day close, or
+<strong>At trigger</strong> (a buy-stop at the scan's trigger: CAR +
+Darvas uses last week's high, Follow The Leaders uses the box high)</td>
 </tr>
 <tr class="odd">
 <td>Stop</td>
 <td>% below entry, ATR multiple (entry − k × ATR14 on the signal day,
-default k = 2), or no stop</td>
+default k = 2), <strong>Box low</strong> (Follow The Leaders only: the
+box low of the trade's own signal minus N × ATR14, where N is ATR below
+box and 0 = at the box low; a trade that opens at or below that level is
+skipped), or no stop</td>
 </tr>
 <tr class="even">
 <td>Position size</td>

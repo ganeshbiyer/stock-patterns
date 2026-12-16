@@ -365,6 +365,19 @@ appears in the chart header:</p>
 <li><strong>ATH test:</strong> within 5% of the old peak.</li>
 <li><strong>ATH breakout:</strong> above the old peak.</li>
 </ul>
+<p><strong>Follow The Leaders</strong> (Mark Minervini) buys stocks that
+are already leaders, not cheap laggards. A leader has more than doubled
+off its 6-month low, or ranks in the top 10% of the universe on 6-month
+return. It then rests in a tight box (10 to 25 days, no deeper than 15%)
+within 15% of its 52-week high while volume dries up.</p>
+<ul>
+<li><strong>Forming:</strong> the box holds today. Put a buy-stop at the
+box high, shown on the chart as Pivot (box high).</li>
+<li><strong>Fresh Breakout:</strong> today's close is above yesterday's
+box high.</li>
+<li>To backtest it the way it's traded, use Entry <strong>At
+trigger</strong> and Stop <strong>Box low</strong>.</li>
+</ul>
 <h3 id="reading-the-research-panel">Reading the research panel</h3>
 <ul>
 <li><strong>Report card</strong> (India): each section is Good, OK or
@@ -390,8 +403,16 @@ stock list in <code>data/symbols</code>), <strong>dates</strong> and
 the list, and the benchmark comes from Universe Mapping.</li>
 <li><strong>Entry:</strong> Next open is the default and the more
 realistic choice. Signal-day close assumes you buy at the same close
-that triggered the signal.</li>
-<li><strong>Stop:</strong> % below entry, ATR multiple, or no stop.</li>
+that triggered the signal. <strong>At trigger</strong> places a buy-stop
+at the scan's trigger and fills at the higher of the open and the
+trigger. CAR + Darvas uses last week's high, and Follow The Leaders uses
+the box high.</li>
+<li><strong>Stop:</strong> % below entry, ATR multiple, <strong>Box
+low</strong>, or no stop. Box low works only with Follow The Leaders:
+the stop is the box low of the trade's own setup. Set <strong>ATR below
+box</strong> to 1 to put it one ATR below the box low; 0 keeps it at the
+box low. With Risk/Trade set, the position size comes from that stop
+distance.</li>
 <li><strong>Position size:</strong> risk % of capital, a fixed amount,
 or none (equal weight).</li>
 <li><strong>Trailing:</strong> none, fixed %, or ATR Chandelier.</li>

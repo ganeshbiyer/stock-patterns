@@ -68,6 +68,16 @@ const SCAN_CRITERIA_DEFAULTS = {
     buffer_days: { default: 5, type: "int", hint: "Fresh window: the run on the week's last day must be car_days to car_days + buffer − 1." },
     car_lookback: { default: 250, type: "int", hint: "Days to look back for the year high (CAR anchor)." },
   },
+  "Follow The Leaders": {
+    lead_days: { default: 126, type: "int", hint: "Lookback for the prior run and the RS rank (bars, 126 ≈ 6 months)." },
+    min_runup_pct: { default: 100, type: "float", hint: "Leader: box high at least this % above the lowest low of the lookback." },
+    rs_rank_min: { default: 90, type: "float", hint: "Or leader by RS: lookback return in this percentile of the universe or higher (90 = top 10%, 0 = off)." },
+    near_high_pct: { default: 15, type: "float", hint: "Box high within this % of the 52-week high." },
+    box_min: { default: 10, type: "int", hint: "Shortest box (bars)." },
+    box_max: { default: 25, type: "int", hint: "Longest box (bars). The longest tight window is used." },
+    max_depth_pct: { default: 15, type: "float", hint: "Max box depth, high to low (%)." },
+    vol_dryup_max: { default: 1.0, type: "float", hint: "Box avg volume / 50-day avg volume. Lower = drier." },
+  },
   "Donchian breakout": {
     donchian_period: { default: 20, type: "int", hint: "Lookback for Donchian upper band (bars)." },
     vol_multiple: { default: 1.0, type: "float", hint: "RVol threshold. Higher = more volume support." },
@@ -248,6 +258,7 @@ const SCAN_LABELS = {
   'Donchian breakout': 'Donchian',
   'Cycle-high breakout': 'Cycle High',
   'CAR + Darvas': 'CAR Darvas',
+  'Follow The Leaders': 'Leaders',
 };
 const CYCLE_STAGE_LABELS = {
   watch: 'Watch', breakout: 'Breakout', ath_test: 'ATH Test', ath_breakout: 'ATH Breakout',
@@ -601,6 +612,7 @@ function renderStatBoxes() {
     : filterScan === 'Multi-year base' ? 'filt-myb'
     : filterScan === 'Cycle-high breakout' ? 'filt-cycle'
     : filterScan === 'CAR + Darvas' ? 'filt-car'
+    : filterScan === 'Follow The Leaders' ? 'filt-ftl'
     : 'filt-donchian';
   const activeBtnEl = document.getElementById(activeBtn);
   if (activeBtnEl) activeBtnEl.classList.add('active');
@@ -1357,6 +1369,9 @@ async function renderChart() {
     }
     if (row.scan === 'CAR + Darvas' && row.resistance) {
       addLegendItem(legend, 'Trigger (last week high)', 'resistance', 'dashed');
+    }
+    if (row.scan === 'Follow The Leaders' && row.resistance) {
+      addLegendItem(legend, 'Pivot (box high)', 'resistance', 'dashed');
     }
     if (row.scan === 'Donchian breakout') {
       if (row.donchian_high) addLegendItem(legend, 'Donchian High', 'donchian_high', 'dashed');
@@ -3190,6 +3205,7 @@ const SCANNERS = [
   "Donchian breakout",
   "Cycle-high breakout",
   "CAR + Darvas",
+  "Follow The Leaders",
 ];
 
 let symbolLists = [];   // {file, name, count}
@@ -8605,6 +8621,7 @@ function scanAbbr(name) {
     'Donchian breakout': 'DON',
     'Cycle-high breakout': 'CH',
     'CAR + Darvas': 'CAR',
+    'Follow The Leaders': 'FTL',
   };
   return map[name] || name;
 }
@@ -11626,6 +11643,7 @@ function captureBacktestState() {
     entry: g('bt-entry'),
     stop_basis: g('bt-stop-basis'),
     stop_atr_mult: g('bt-stop-atr-mult'),
+    stop_box_atr: g('bt-stop-box-atr'),
     trailing_pct: g('bt-trailing-pct'),
     trailing_atr_mult: g('bt-trailing-atr-mult'),
     rank_by: g('bt-rank-by'),
@@ -11683,6 +11701,7 @@ function applyBacktestState(state) {
   if (state.entry) set('bt-entry', state.entry);
   if (state.stop_basis) set('bt-stop-basis', state.stop_basis);
   if (state.stop_atr_mult != null && state.stop_atr_mult !== '') set('bt-stop-atr-mult', state.stop_atr_mult);
+  if (state.stop_box_atr != null && state.stop_box_atr !== '') set('bt-stop-box-atr', state.stop_box_atr);
   if (state.trailing_pct != null && state.trailing_pct !== '') set('bt-trailing-pct', state.trailing_pct);
   if (state.trailing_atr_mult != null && state.trailing_atr_mult !== '') set('bt-trailing-atr-mult', state.trailing_atr_mult);
   if (state.rank_by) set('bt-rank-by', state.rank_by);
@@ -11735,10 +11754,12 @@ function applyStopLossToggle() {
   const riskEl = document.getElementById('bt-risk-amount');
   const pctWrap = document.getElementById('bt-stop-pct-wrap');
   const atrWrap = document.getElementById('bt-stop-atr-wrap');
+  const boxWrap = document.getElementById('bt-stop-box-wrap');
   if (!slTypeEl) return;
   const sel = basisEl ? basisEl.value : 'pct';
   if (pctWrap) pctWrap.style.display = sel === 'pct' ? 'flex' : 'none';
   if (atrWrap) atrWrap.style.display = sel === 'atr' ? 'flex' : 'none';
+  if (boxWrap) boxWrap.style.display = sel === 'box' ? 'flex' : 'none';
   const hasStop = btStopBasis() !== 'none';
   if (!hasStop) {
     slTypeEl.disabled = true;
@@ -11875,7 +11896,7 @@ function initBacktestDefaults() {
   if (slTypeEl) {
     slTypeEl.addEventListener('change', applyStopLossToggle);
   }
-  ['bt-stop-basis','bt-stop-atr-mult'].forEach(id => {
+  ['bt-stop-basis','bt-stop-atr-mult','bt-stop-box-atr'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.addEventListener('change', applyStopLossToggle); el.addEventListener('input', applyStopLossToggle); }
   });
@@ -11976,6 +11997,19 @@ const SCANNER_LOGIC = {
     <div style="font-weight:600;font-size:0.72rem;color:var(--fg-dark);margin:6px 0 2px 0;">Buy</div>
     <div style="font-size:0.72rem;color:var(--muted-dark);margin-bottom:8px;">First close above the trigger in the following week. No close above it that week = the setup expires.</div>
     <div style="font-size:0.68rem;color:var(--muted-dark);">Exits come from the settings below.</div>`,
+  'Follow The Leaders': `
+    <div style="margin-bottom: 8px;"><div style="font-weight:600;color:var(--accent);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;">Entry — Follow The Leaders</div>
+    <div style="font-size:0.72rem;color:var(--muted-dark);">Minervini: buy a stock that's already a leader when it breaks out of a tight pause near its highs.</div></div>
+    <div style="font-weight:600;font-size:0.72rem;color:var(--fg-dark);margin:6px 0 2px 0;">Setup (at yesterday's close)</div>
+    <ul style="font-size:0.72rem;color:var(--muted-dark);margin:0 0 8px 16px;padding:0;">
+      <li>Leader: box high ≥ 100% above the 6-month low, or 6-month return in the top 10% of the universe</li>
+      <li>Box high within 15% of the 52-week high</li>
+      <li>Tight box: 10 to 25 bars, no deeper than 15% (longest such window)</li>
+      <li>Box volume ≤ 50-day average volume</li>
+    </ul>
+    <div style="font-weight:600;font-size:0.72rem;color:var(--fg-dark);margin:6px 0 2px 0;">Buy</div>
+    <div style="font-size:0.72rem;color:var(--muted-dark);margin-bottom:8px;">Close above the box high (next open or close), or a buy-stop at the box high with Entry = At trigger.</div>
+    <div style="font-size:0.68rem;color:var(--muted-dark);">Stop type Box low puts the stop at the box low, or N ATR below it. Other exits come from the settings below.</div>`,
   'Donchian breakout': `
     <div style="margin-bottom: 8px;"><div style="font-weight:600;color:var(--accent);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;">Entry — Donchian Breakout</div>
     <div style="font-size:0.72rem;color:var(--muted-dark);">Buys closes above the prior 20-bar Donchian high, plus at least one confirmation.</div></div>
@@ -12297,6 +12331,11 @@ function runBacktest() {
   const stopLossRaw = parseFloat(document.getElementById('bt-stop-loss-value').value);
   const stopLossValue = (stopBasis === 'pct' && stopLossRaw > 0) ? stopLossRaw : null;
   const stopAtrMult = stopBasis === 'atr' ? parseFloat(document.getElementById('bt-stop-atr-mult').value) : null;
+  const stopBoxAtr = stopBasis === 'box' ? Math.max(0, parseFloat(document.getElementById('bt-stop-box-atr')?.value) || 0) : null;
+  if (stopBasis === 'box' && scan !== 'Follow The Leaders') {
+    setBacktestStatus('Stop type Box low works with the Follow The Leaders scan only.', '#e34948');
+    return;
+  }
   const entryAtClose = (document.getElementById('bt-entry')?.value || 'open') === 'close';
   const entryAtTrigger = (document.getElementById('bt-entry')?.value || 'open') === 'trigger';
   const takeProfitInput = document.getElementById('bt-take-profit').value;
@@ -12355,8 +12394,9 @@ function runBacktest() {
     sizing_mode: sizingMode, capital_per_trade: capitalPerTrade,
     entry_at_close: entryAtClose,
     entry_at_trigger: entryAtTrigger,
-    stop_basis: stopBasis === 'atr' ? 'atr' : 'pct',
+    stop_basis: stopBasis === 'atr' ? 'atr' : (stopBasis === 'box' ? 'box' : 'pct'),
     stop_atr_mult: stopAtrMult,
+    stop_box_atr: stopBoxAtr,
     trailing_stop_mode: trailingStopMode,
     trailing_stop_pct: (trailingStopMode === 'pct' && trailingPct > 0) ? trailingPct : null,
     trailing_atr_mult: (trailingStopMode === 'atr' && trailingAtrMult > 0) ? trailingAtrMult : null,
@@ -12685,6 +12725,7 @@ function saveScanToLibrary() {
     stop_loss_value: parseFloat(document.getElementById('bt-stop-loss-value')?.value) || 0,
     stop_basis: document.getElementById('bt-stop-basis')?.value || 'pct',
     stop_atr_mult: parseFloat(document.getElementById('bt-stop-atr-mult')?.value) || null,
+    stop_box_atr: parseFloat(document.getElementById('bt-stop-box-atr')?.value) || 0,
     entry: document.getElementById('bt-entry')?.value || 'open',
     trailing_pct: parseFloat(document.getElementById('bt-trailing-pct')?.value) || null,
     trailing_atr_mult: parseFloat(document.getElementById('bt-trailing-atr-mult')?.value) || null,
@@ -12811,6 +12852,7 @@ function loadLibraryScan(id) {
       setVal('bt-entry', p.entry || 'close');
       setVal('bt-stop-basis', p.stop_basis || ((p.stop_loss_type || p.stop_loss_mode) === 'none' ? 'none' : 'pct'));
       if (p.stop_atr_mult != null) setVal('bt-stop-atr-mult', p.stop_atr_mult);
+      if (p.stop_box_atr != null) setVal('bt-stop-box-atr', p.stop_box_atr);
       setVal('bt-trailing-pct', p.trailing_pct != null ? p.trailing_pct : (p.stop_loss_value || 10));
       if (p.trailing_atr_mult != null) setVal('bt-trailing-atr-mult', p.trailing_atr_mult);
       // Older scans ran with the hidden defaults: RS rank, 20-day trend-break,
@@ -13445,7 +13487,7 @@ function loadLastBacktestForScan(market, scan, populateForm = true) {
         // Stop type and Risk/Trade are separate since 2026-12-10:
         // stop_loss_mode "pct" = stop on, Risk/Trade None (equal weight).
         const basisEl = document.getElementById('bt-stop-basis');
-        if (basisEl) basisEl.value = savedMode === 'none' ? 'none' : (latest.stop_basis === 'atr' ? 'atr' : 'pct');
+        if (basisEl) basisEl.value = savedMode === 'none' ? 'none' : (latest.stop_basis === 'atr' ? 'atr' : (latest.stop_basis === 'box' ? 'box' : 'pct'));
         if (savedMode && savedMode !== 'none') {
           const typeVal = savedMode === 'amount' ? 'amount' : (savedMode === 'pct' ? 'none' : 'pct_capital');
           document.getElementById('bt-stop-loss-type').value = typeVal;

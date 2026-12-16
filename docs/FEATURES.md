@@ -60,7 +60,7 @@ Tabs (some appear only for markets with Show Sector Data or Show News turned on)
 
 ## 4. Pattern scanners
 
-Six scans run every day for each market that has Show in Scanners turned on. Each scan has tunable criteria and a "minimum criteria" threshold.
+Eight scans run every day for each market that has Show in Scanners turned on. Each scan has tunable criteria and a "minimum criteria" threshold.
 
 | Scan | What it finds |
 |---|---|
@@ -70,6 +70,8 @@ Six scans run every day for each market that has Show in Scanners turned on. Eac
 | **IPO Base** | A base after listing, with the close near its top. |
 | **Donchian Breakout** | Close above the prior 20-bar high, with relative-volume support and an EMA 200 trend filter. |
 | **Cycle-High Breakout** | Monthly setup: an old cycle peak, a crash of 60% or more, a multi-year base under a lower-high ceiling, then a monthly close above that ceiling. Stages: Watch, Breakout, ATH test, ATH breakout. |
+| **CAR + Darvas** | The cumulative average return since the year high rises 10 days in a row; the trigger is that week's high. |
+| **Follow The Leaders** | Mark Minervini's "buy the leader": the box high is at least 100% above the 6-month low, or the 6-month return is in the universe's top 10%. Then a tight 10–25 bar box no deeper than 15%, within 15% of the 52-week high, with box volume at or below the 50-day average. The pivot is the box high; a close above it is the breakout. |
 
 **Daily state tracking.** Each (stock, scan) pair moves through **Forming → Fresh Breakout → Played Out**. Dates entered, broken out and played out are kept in `data/scanner/screen_state/<market>/`. Invalid rows are quarantined to `data/scanner/rejected/`.
 
@@ -108,8 +110,8 @@ Backtests one scan's entry signals as a portfolio over a date range on stored ca
 | Group | Options |
 |---|---|
 | Basics | Scan, universe (any stock list; the market follows it and the benchmark comes from Universe Mapping), start and end date, initial capital |
-| Entry | **Next open** (default) or signal-day close |
-| Stop | % below entry, ATR multiple (entry − k × ATR14 on the signal day, default k = 2), or no stop |
+| Entry | **Next open** (default), signal-day close, or **At trigger** (a buy-stop at the scan's trigger: CAR + Darvas uses last week's high, Follow The Leaders uses the box high) |
+| Stop | % below entry, ATR multiple (entry − k × ATR14 on the signal day, default k = 2), **Box low** (Follow The Leaders only: the box low of the trade's own signal minus N × ATR14, where N is ATR below box and 0 = at the box low; a trade that opens at or below that level is skipped), or no stop |
 | Position size | Risk per trade as % of capital, a fixed amount, or none (equal weight) |
 | Trailing stop | None, fixed % (its own value, default 10), or ATR Chandelier (default m = 3) |
 | Exits | Take-profit %, trend-break days (0 = off, default 20), **max hold days** (time exit at the close, 0 = off) |
