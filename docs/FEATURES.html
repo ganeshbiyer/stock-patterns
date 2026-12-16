@@ -279,7 +279,11 @@ row; the trigger is that week's high.</td>
 above the 6-month low, or the 6-month return is in the universe's top
 10%. Then a tight 10–25 bar box no deeper than 15%, within 15% of the
 52-week high, with box volume at or below the 50-day average. The pivot
-is the box high; a close above it is the breakout.</td>
+is the box high; a close above it is the breakout. Optional:
+<strong>lead_anchor</strong> 1 measures the run and RS rank from the
+index's lowest close of the last 252 bars, and
+<strong>rs_div_drop</strong> keeps only boxes that held while the index
+fell that % (RS divergence).</td>
 </tr>
 </tbody>
 </table>

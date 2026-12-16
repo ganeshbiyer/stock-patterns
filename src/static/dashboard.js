@@ -69,7 +69,8 @@ const SCAN_CRITERIA_DEFAULTS = {
     car_lookback: { default: 250, type: "int", hint: "Days to look back for the year high (CAR anchor)." },
   },
   "Follow The Leaders": {
-    lead_days: { default: 126, type: "int", hint: "Lookback for the prior run and the RS rank (bars, 126 ≈ 6 months)." },
+    lead_anchor: { default: 0, type: "int", hint: "Lead Days anchor: 0 = fixed lead_days, 1 = start at the index's lowest close of the last 252 bars (falls back to lead_days when the low is under 20 bars old)." },
+    lead_days: { default: 126, type: "int", hint: "Lookback for the prior run and the RS rank (bars, 126 ≈ 6 months). With anchor 1, used only as the fallback." },
     min_runup_pct: { default: 100, type: "float", hint: "Leader: box high at least this % above the lowest low of the lookback." },
     rs_rank_min: { default: 90, type: "float", hint: "Or leader by RS: lookback return in this percentile of the universe or higher (90 = top 10%, 0 = off)." },
     near_high_pct: { default: 15, type: "float", hint: "Box high within this % of the 52-week high." },
@@ -77,6 +78,7 @@ const SCAN_CRITERIA_DEFAULTS = {
     box_max: { default: 25, type: "int", hint: "Longest box (bars). The longest tight window is used." },
     max_depth_pct: { default: 15, type: "float", hint: "Max box depth, high to low (%)." },
     vol_dryup_max: { default: 1.0, type: "float", hint: "Box avg volume / 50-day avg volume. Lower = drier." },
+    rs_div_drop: { default: 0, type: "float", hint: "RS divergence: index fell at least this % during the box while the stock held and its RS line is within 2% of its 52-week high (0 = off)." },
   },
   "Donchian breakout": {
     donchian_period: { default: 20, type: "int", hint: "Lookback for Donchian upper band (bars)." },

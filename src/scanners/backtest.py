@@ -163,6 +163,8 @@ SCAN_REGISTRY = {
             "box_max": 25,
             "max_depth_pct": 15.0,
             "vol_dryup_max": 1.0,
+            "lead_anchor": 0,
+            "rs_div_drop": 0.0,
             "rs_lookback": 90,
         },
     },
@@ -246,7 +248,8 @@ _INDICATOR_PARAM_KEYS = {
     "Donchian breakout": ("donchian_period",),
     "CAR + Darvas": ("car_days", "buffer_days", "car_lookback"),
     "Follow The Leaders": ("lead_days", "min_runup_pct", "near_high_pct", "box_min",
-                           "box_max", "max_depth_pct", "vol_dryup_max"),
+                           "box_max", "max_depth_pct", "vol_dryup_max", "lead_anchor",
+                           "rs_div_drop"),
 }
 
 
@@ -409,7 +412,8 @@ def _load_benchmark_full(market: str, universe_file: str | None = None) -> pd.Se
 # only use current-or-earlier data -> no look-ahead), then evaluate the scan's
 # criteria bar-by-bar via cheap index lookups.
 # ---------------------------------------------------------------------------
-def _indicator_frame(df: pd.DataFrame, scan: str, params: dict) -> pd.DataFrame:
+def _indicator_frame(df: pd.DataFrame, scan: str, params: dict,
+                     bench: pd.Series | None = None) -> pd.DataFrame:
     """Build a per-bar indicator DataFrame for `df` under `scan`.
 
     The returned frame is indexed like `df` and contains causal indicator
@@ -486,7 +490,7 @@ def _indicator_frame(df: pd.DataFrame, scan: str, params: dict) -> pd.DataFrame:
 
     elif scan == "Follow The Leaders":
         from follow_leaders import ftl_base  # type: ignore[import-not-found]
-        fb = ftl_base(df, p)
+        fb = ftl_base(df, p, bench)
         for col in fb.columns:
             ind["ftl_" + col] = fb[col].to_numpy()
 
@@ -1427,6 +1431,9 @@ def backtest_universe(
     reg_defaults = SCAN_REGISTRY[scan]["defaults"]
     params = {**reg_defaults, **(scan_params or {})}
     ikeys = tuple((k, params.get(k)) for k in _INDICATOR_PARAM_KEYS.get(scan, ()))
+    if scan == "Follow The Leaders" and benchmark_full is not None and len(benchmark_full):
+        # The index-low anchor and RS divergence read the benchmark.
+        ikeys = ikeys + (("_bench", len(benchmark_full), str(benchmark_full.index[-1])),)
     rs_lookback = int(params.get("rs_lookback", reg_defaults["rs_lookback"]))
 
     sym_list = sorted(full_candles.keys())
@@ -1452,7 +1459,7 @@ def backtest_universe(
     if scan == "Follow The Leaders":
         from follow_leaders import rs_rank_panel  # type: ignore[import-not-found]
         ftl_ranks = rs_rank_panel({t: d["Close"] for t, d in full_candles.items()},
-                                  int(params.get("lead_days", 126)))
+                                  int(params.get("lead_days", 126)), benchmark_full, params)
 
     for si, ticker in enumerate(sym_list):
         full_df = full_candles[ticker]
@@ -1461,7 +1468,8 @@ def backtest_universe(
         cache_key = (ticker, scan, ikeys, fp)
         base = _INDICATOR_CACHE.get(cache_key)
         if base is None:
-            base = _indicator_frame(full_df, scan, params)
+            base = _indicator_frame(full_df, scan, params,
+                                    benchmark_full if scan == "Follow The Leaders" else None)
             with _INDICATOR_CACHE_LOCK:
                 if len(_INDICATOR_CACHE) >= _INDICATOR_CACHE_MAX:
                     _INDICATOR_CACHE.clear()

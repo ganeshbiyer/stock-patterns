@@ -147,6 +147,11 @@ The analysis is built at the end of every fundamentals download and saved as `an
 - **ATH breakout:** above the old peak.
 
 **Follow The Leaders** (Mark Minervini) buys stocks that are already leaders, not cheap laggards. A leader has more than doubled off its 6-month low, or ranks in the top 10% of the universe on 6-month return. It then rests in a tight box (10 to 25 days, no deeper than 15%) within 15% of its 52-week high while volume dries up.
+
+Two optional settings in its criteria:
+
+- **lead_anchor**: 0 measures the run and the RS rank over the last lead_days bars (126 ≈ 6 months). 1 measures them from the index's lowest close of the last 252 bars, so leaders are judged from the market bottom they bounced off. If that low is under 20 bars old, lead_days is used. In a long uptrend the low is about a year back, so the lookback is about 12 months.
+- **rs_div_drop**: RS divergence. Set it to 5 to keep only boxes where the index fell at least 5% (peak to trough) during the box while the stock held and its RS line (stock ÷ index) is within 2% of its 52-week high. 0 turns it off.
 - **Forming:** the box holds today. Put a buy-stop at the box high, shown on the chart as Pivot (box high).
 - **Fresh Breakout:** today's close is above yesterday's box high.
 - To backtest it the way it's traded, use Entry **At trigger** and Stop **Box low**.

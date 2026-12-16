@@ -71,7 +71,7 @@ Eight scans run every day for each market that has Show in Scanners turned on. E
 | **Donchian Breakout** | Close above the prior 20-bar high, with relative-volume support and an EMA 200 trend filter. |
 | **Cycle-High Breakout** | Monthly setup: an old cycle peak, a crash of 60% or more, a multi-year base under a lower-high ceiling, then a monthly close above that ceiling. Stages: Watch, Breakout, ATH test, ATH breakout. |
 | **CAR + Darvas** | The cumulative average return since the year high rises 10 days in a row; the trigger is that week's high. |
-| **Follow The Leaders** | Mark Minervini's "buy the leader": the box high is at least 100% above the 6-month low, or the 6-month return is in the universe's top 10%. Then a tight 10–25 bar box no deeper than 15%, within 15% of the 52-week high, with box volume at or below the 50-day average. The pivot is the box high; a close above it is the breakout. |
+| **Follow The Leaders** | Mark Minervini's "buy the leader": the box high is at least 100% above the 6-month low, or the 6-month return is in the universe's top 10%. Then a tight 10–25 bar box no deeper than 15%, within 15% of the 52-week high, with box volume at or below the 50-day average. The pivot is the box high; a close above it is the breakout. Optional: **lead_anchor** 1 measures the run and RS rank from the index's lowest close of the last 252 bars, and **rs_div_drop** keeps only boxes that held while the index fell that % (RS divergence). |
 
 **Daily state tracking.** Each (stock, scan) pair moves through **Forming → Fresh Breakout → Played Out**. Dates entered, broken out and played out are kept in `data/scanner/screen_state/<market>/`. Invalid rows are quarantined to `data/scanner/rejected/`.
 
