@@ -601,7 +601,7 @@ function renderStatBoxes() {
   const activeEl = activeId ? document.getElementById(activeId) : null;
   if (activeEl) activeEl.classList.add('active');
 
-  ['filt-all','filt-vcp','filt-blue','filt-ipo','filt-myb','filt-donchian','filt-cycle','filt-car'].forEach(id => {
+  ['filt-all','filt-vcp','filt-blue','filt-ipo','filt-myb','filt-donchian','filt-cycle','filt-car','filt-ftl'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
