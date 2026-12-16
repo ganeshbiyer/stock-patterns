@@ -102,7 +102,8 @@ it only when its date matches. New rows are appended.</li>
 <code>PREV_CLOSE</code> against the prior close, confirmed by NSE
 corporate-action records. Demergers are not adjusted yet.</li>
 <li><strong>Delisted and merged names</strong> keep their files, so old
-backtests still see them. Their files are not touched by daily updates.</li>
+backtests still see them. Their files are not touched by daily
+updates.</li>
 <li><strong>Rights entitlements</strong> (<code>-RE</code>,
 <code>-RE1</code>, ...) are skipped. The next update deletes any left by
 older builds.</li>
@@ -143,14 +144,15 @@ turned on):</p>
 <tbody>
 <tr class="odd">
 <td><strong>Indices</strong></td>
-<td>First tab; Markets opens on it when the app is first opened. After that, coming back from another page or refreshing keeps the tab you were on. One card per index with daily
-candles (1 month, 3 months, 6 months or 1 year), last close and %
-change, the day's OHLC, date and RSI(14). India defaults: Nifty 50, BSE
-Sensex, Nifty Midcap 150, Smallcap 250, Microcap 250, Nifty 500, Nifty
-Bank and India VIX; US: S&amp;P 500, Nasdaq, Dow, Russell 2000, Nasdaq
-100 and VIX. <strong>+</strong> lists the available indices (every NSE
-index plus Sensex, or a US list, plus benchmark.json entries); × on a
-card removes it. The list is saved in
+<td>First tab; Markets opens on it when the app is first opened. After
+that, coming back from another page or refreshing keeps the tab you were
+on. One card per index with daily candles (1 month, 3 months, 6 months
+or 1 year), last close and % change, the day's OHLC, date and RSI(14).
+India defaults: Nifty 50, BSE Sensex, Nifty Midcap 150, Smallcap 250,
+Microcap 250, Nifty 500, Nifty Bank and India VIX; US: S&amp;P 500,
+Nasdaq, Dow, Russell 2000, Nasdaq 100 and VIX. <strong>+</strong> lists
+the available indices (every NSE index plus Sensex, or a US list, plus
+benchmark.json entries); × on a card removes it. The list is saved in
 <code>data/config/indices.json</code>. Candles come from Yahoo, or from
 NSE's daily index file for NSE indices Yahoo lacks. They're updated on
 first view when old, by <strong>Update</strong>, and by Build Market
@@ -284,8 +286,9 @@ status is filtered, and the heading shows that status in bold colour.
 The list narrows when the research panel is docked.</li>
 <li><strong>Chart.</strong> SVG candlestick chart, Daily/Weekly/Monthly
 interval, timeframes Fit, 1W, 1M, 3M, 6M, YTD, 12M, 18M, 3Yr, 5Yr, Max.
-Cycle-High rows open on Monthly/Max with the stage in the chart
-header.</li>
+The top-left legend shows the hovered (or latest) candle's date, OHLC
+and % change. Cycle-High rows open on Monthly/Max with the stage in the
+chart header.</li>
 <li><strong>Event marker.</strong> An India stock with an NSE corporate
 event in the next 30 days shows a small filled square after its symbol.
 The colour matches the Markets → Events type (orange for Results, green

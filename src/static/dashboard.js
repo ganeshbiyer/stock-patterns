@@ -1612,7 +1612,7 @@ function drawChart(hoverIdx) {
   // otherwise show the last candle's data
   const ohlcIdx = hoverIdx >= 0 && hoverIdx < n ? hoverIdx : n - 1;
   const ohlcD = chartData[ohlcIdx];
-  let ohlcParts = `O ${ohlcD.o.toFixed(2)} &nbsp; H ${ohlcD.h.toFixed(2)} &nbsp; L ${ohlcD.l.toFixed(2)} &nbsp; C ${ohlcD.c.toFixed(2)}`;
+  let ohlcParts = `${String(ohlcD.date || '').substring(0, 10)} &nbsp; O ${ohlcD.o.toFixed(2)} &nbsp; H ${ohlcD.h.toFixed(2)} &nbsp; L ${ohlcD.l.toFixed(2)} &nbsp; C ${ohlcD.c.toFixed(2)}`;
   if (ohlcIdx > 0) {
     const prevC = chartData[ohlcIdx - 1].c;
     const change = ((ohlcD.c / prevC - 1) * 100).toFixed(2);

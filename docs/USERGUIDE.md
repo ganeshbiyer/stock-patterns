@@ -134,7 +134,7 @@ The analysis is built at the end of every fundamentals download and saved as `an
    - **Forming:** the setup is building but hasn't broken out yet.
    - **Fresh Breakout:** it broke out recently. This is the actionable list.
    - **Played Out:** the breakout failed or has run its course.
-2. Click a row to load its **chart**. Set the interval (Daily, Weekly or Monthly) and the timeframe (Fit to Max).
+2. Click a row to load its **chart**. Set the interval (Daily, Weekly or Monthly) and the timeframe (Fit to Max). The top-left line shows the date, open, high, low, close and % change of the candle under the cursor, or the latest candle.
 3. Click **i** to open the **research panel**. It docks on the right and follows your selection. Use × to unpin it.
 4. **Scan Criteria** (sidebar): adjust the dials, then **Rerun Scans**. Use **Save Criteria** to keep them, or **Restore Defaults** to undo.
 5. **Export** saves the current list as CSV.
