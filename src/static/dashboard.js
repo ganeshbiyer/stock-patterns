@@ -13453,7 +13453,7 @@ function clearBacktestResults() {
 }
 
 function loadLastBacktestForScan(market, scan, populateForm = true) {
-  if (!market || !scan) return;
+  if (!scan) return;
   let latest = null;
   fetch('/backtest-jobs')
     .then(res => res.json())
@@ -13463,9 +13463,13 @@ function loadLastBacktestForScan(market, scan, populateForm = true) {
         return;
       }
       // Jobs are already sorted newest first
-      const matches = data.jobs.filter(j =>
-        j.market === market && j.scan === scan && j.finished
+      // Same scan; prefer the same market, but fall back to the newest run of
+      // the scan so runs saved under an older market name still load.
+      const ofScan = data.jobs.filter(j =>
+        j.scan === scan && j.finished && (j.status || 'completed') === 'completed'
       );
+      const sameMarket = ofScan.filter(j => j.market === market);
+      const matches = sameMarket.length ? sameMarket : ofScan;
       if (!matches.length) {
         clearBacktestResults();
         return;
