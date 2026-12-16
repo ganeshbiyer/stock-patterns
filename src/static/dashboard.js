@@ -12365,6 +12365,7 @@ function runBacktest() {
   const results = document.getElementById('bt-results');
   if (empty) empty.style.display = 'none';
   if (results) results.style.display = 'block';
+  setBacktestStatus('Running backtest for ' + scan + '…', '#888');
 
   const modal = document.getElementById('btProgressModal');
   const stepText = document.getElementById('bt-step-text');
@@ -12595,6 +12596,7 @@ function pollBacktestStatus(jobId) {
           barEl.className = 'progress-bar ' + (done ? 'done' : 'error');
           if (failed) {
             stepText.textContent = 'Failed: ' + (result.error || '');
+            setBacktestStatus('Backtest failed: ' + (result.error || 'unknown error'), '#e34948');
             if (result.error) {
               outputEl.textContent = 'ERROR: ' + result.error;
               outputEl.classList.add('show');
@@ -12610,7 +12612,12 @@ function pollBacktestStatus(jobId) {
               .then(res => res.json())
               .then(data => {
                 if (data.ok && data.result) {
+                  const results = document.getElementById('bt-results');
+                  const empty = document.getElementById('bt-empty');
+                  if (results) results.style.display = 'flex';
+                  if (empty) empty.style.display = 'none';
                   renderBacktestResults(data.result);
+                  setBacktestStatus('Backtest done (' + jobId + ')', '#1baf7a');
                 } else {
                   setBacktestStatus('No result data available.', '#e34948');
                 }
