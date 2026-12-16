@@ -818,6 +818,41 @@ def _normalize_index(df):
     return df
 
 
+def _fill_null_last_close(df, tk):
+    """Yahoo sometimes returns the latest daily bar with Close = NaN while
+    its meta carries the session's price (regularMarketPrice). Fill that
+    one bar from the meta when the meta's trading day matches the bar."""
+    try:
+        if df is None or df.empty or not pd.isna(df["Close"].iloc[-1]):
+            return df
+        meta = getattr(tk, "history_metadata", None) or {}
+        price = meta.get("regularMarketPrice")
+        mtime = meta.get("regularMarketTime")
+        if not price or not mtime:
+            return df
+        tzname = meta.get("exchangeTimezoneName") or "US/Eastern"
+        if isinstance(mtime, (int, float)):
+            mday = datetime.fromtimestamp(int(mtime), ZoneInfo(tzname)).date()
+        else:
+            mt = pd.Timestamp(mtime)
+            mt = mt.tz_localize("UTC") if mt.tz is None else mt
+            mday = mt.tz_convert(tzname).date()
+        last_idx = df.index[-1]
+        if pd.Timestamp(last_idx).date() != mday:
+            return df
+        df = df.copy()
+        col = df.columns.get_loc("Close")
+        df.iloc[-1, col] = float(price)
+        for c in ("Open", "High", "Low"):
+            if pd.isna(df[c].iloc[-1]):
+                df.iloc[-1, df.columns.get_loc(c)] = float(price)
+        df.iloc[-1, df.columns.get_loc("High")] = max(df["High"].iloc[-1], float(price))
+        df.iloc[-1, df.columns.get_loc("Low")] = min(df["Low"].iloc[-1], float(price))
+    except Exception as exc:  # pragma: no cover - defensive
+        print(f"[download] null-close fill skipped ({exc})")
+    return df
+
+
 def download_ticker_candles(
     ticker: str,
     period: str = "10y",
@@ -861,6 +896,10 @@ def download_ticker_candles(
     existing_df = None
     if path.exists() and not force:
         existing_df = load_local_candles(ticker, market)
+        # Yahoo sometimes serves the latest daily bar with a null close.
+        # Drop such rows so the next update fetches that day again.
+        if existing_df is not None and not existing_df.empty and "Close" in existing_df:
+            existing_df = existing_df[existing_df["Close"].notna()]
 
     # If we have existing data, check for splits/bonuses by comparing
     # adjusted (auto_adjust=True) recent history against stored closes.
@@ -924,6 +963,8 @@ def download_ticker_candles(
             return False
     else:
         df = df[["Open", "High", "Low", "Close", "Volume"]]
+        df = _fill_null_last_close(df, tk)
+        df = df[df["Close"].notna()]
         df = df.round(2)
         df = _normalize_index(df)
         if existing_df is not None and not existing_df.empty:

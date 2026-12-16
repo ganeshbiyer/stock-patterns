@@ -44,7 +44,7 @@ Do these in order.
    Optional keys: `index_map` (extra NSE index names → ticker files) and `exclude_symbols` (symbols to keep out of the universe). You can put a `symbolchange.csv` in the same folder to map renamed stocks.
 4. **Actions → Download Candle Data.** Tick India and the US lists you use.
    - **India** is one entry: every NSE stock and ETF comes from bhavcopy, plus the India benchmarks. The first run builds full history from the bhavcopy archive. This takes a while. Your old candles are kept in `candles/india_backup_<time>`.
-   - **US Stocks:** downloads S&P 500 history, including delisted members.
+   - **US Stocks:** downloads S&P 500 history, including delisted members. Days the history file hasn't caught up on yet are filled from Yahoo.
    - A summary appears at the end, listing anything that failed.
 5. **Actions → Download Fundamental Data.** Choose India and/or US, and a refresh age (older than 7, 30 or 90 days, or all). It downloads every stock of the markets with Show Fundamentals ticked. This runs in the background, and progress shows in the status bar.
    - When you add a Markets tab later, open its **Fundamentals** tab: it shows "X of Y symbols" and a **Download missing** button that fetches only the stocks without data.

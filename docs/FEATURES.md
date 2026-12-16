@@ -31,7 +31,7 @@ Stock Patterns is a desktop scanning, research and backtesting app for Indian (N
   - **Index candles** (`^NSEI`, `^CRSLDX`, `^NSEMDCP50`, `NIFTYMIDCAP150.NS`, `^CNXSC`, `^NSEBANK`) are appended from NSE's daily index file.
   - **ETF exclusion:** an ETF name pattern, NSE's ETF list and your own `exclude_symbols` in `data/config/bhav.json`.
   - **Bhavcopy folder:** set by `STOCKPATTERNS_BHAV_DIR`, then `data/config/bhav.json`, then `<data>/bhav_copy`. An optional `symbolchange.csv` there maps renamed symbols.
-- **US: S&P 500 history.** About 1,181 current and past members since 2000, total-return adjusted. Files that ETag-check as unchanged are skipped.
+- **US: S&P 500 history.** About 1,181 current and past members since 2000, total-return adjusted. Files that ETag-check as unchanged are skipped. When the release lags the last US session, today's members are topped up with the missing days from Yahoo (a null latest close is filled from Yahoo's quote); the next release rebuild replaces them.
 - **Yahoo (yfinance)** is used only for US ETFs and for benchmark indices that have no file yet.
 - **Download Candle Data** (Actions menu) lists sources, not tabs: India is one entry (all NSE stocks and ETFs from bhavcopy, plus India benchmarks), and each US list is its own entry. It shows a summary when it finishes.
 

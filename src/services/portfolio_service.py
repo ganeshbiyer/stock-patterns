@@ -548,8 +548,9 @@ class PortfolioService:
             if not ticker:
                 continue
             df = self._read_candles_fresh(ticker, market)
-            if df is not None and not df.empty:
-                prices[ticker] = round(float(df["Close"].iloc[-1]), 2)
+            close = df["Close"].dropna() if df is not None and not df.empty else None
+            if close is not None and not close.empty:
+                prices[ticker] = round(float(close.iloc[-1]), 2)
             else:
                 prices[ticker] = None
         return {"ok": True, "market": market, "prices": prices}
@@ -617,6 +618,7 @@ class PortfolioService:
                         df = pd.read_csv(cand, parse_dates=["Date"]).set_index("Date")
                     df = df.sort_index()
                     df = df[~df.index.duplicated(keep="last")]
+                    df = df[df["Close"].notna()]
                     if "Low" not in df.columns:
                         df["Low"] = df["Close"]
                     return df

@@ -243,14 +243,128 @@ def build(data_dir: Path, start: str = DEFAULT_START, src_dir: Path | None = Non
     return res
 
 
+def _last_us_session():
+    """Latest completed NYSE session per Yahoo's SPY daily bars."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import yfinance as yf
+    h = yf.Ticker("SPY").history(period="10d", interval="1d", auto_adjust=False)
+    if h is None or h.empty:
+        return None
+    days = [pd.Timestamp(d).tz_localize(None).normalize() if pd.Timestamp(d).tz is not None
+            else pd.Timestamp(d).normalize() for d in h.index]
+    now = datetime.now(ZoneInfo("America/New_York"))
+    today = pd.Timestamp(now.date())
+    done_today = now.hour * 60 + now.minute >= 16 * 60 + 15
+    days = [d for d in days if d < today or (d == today and done_today)]
+    return max(days) if days else None
+
+
+def _yahoo_symbol(sym: str) -> str:
+    return str(sym).replace(".", "-")
+
+
+def top_up(data_dir: Path) -> dict:
+    """The release can lag a session or two (e.g. when Yahoo served a null
+    close). Append the missing recent days from Yahoo for today's members;
+    the next release rebuild overwrites them."""
+    data = Path(data_dir)
+    try:
+        target = _last_us_session()
+    except Exception as exc:
+        return {"topped_up": 0, "error": f"session check failed: {exc}"}
+    if target is None:
+        return {"topped_up": 0}
+    uni = pd.read_parquet(data / "universe" / UNIVERSE, columns=["date", "symbol"])
+    members = sorted(set(uni.loc[uni["date"] == uni["date"].max(), "symbol"]))
+    out = data / "candles" / "us"
+    behind = {}
+    for sym in members:
+        p = out / f"{sym}.parquet"
+        if not p.exists():
+            continue
+        try:
+            last = pd.read_parquet(p, columns=["Close"]).index.max()
+        except Exception:
+            continue
+        if pd.Timestamp(last).normalize() < target:
+            behind[sym] = pd.Timestamp(last).normalize()
+    if not behind:
+        return {"topped_up": 0, "session": f"{target:%Y-%m-%d}"}
+    print(f"[us_pit] {len(behind)} members end before {target:%Y-%m-%d}; topping up from Yahoo")
+
+    import yfinance as yf
+
+    def _naive(idx):
+        idx = pd.DatetimeIndex(idx)
+        if idx.tz is not None:
+            idx = idx.tz_convert("America/New_York").tz_localize(None)
+        return idx
+
+    start = min(behind.values()) + pd.Timedelta(days=1)
+    ymap = {_yahoo_symbol(s): s for s in behind}
+    ysyms = list(ymap)
+    n = 0
+    for i in range(0, len(ysyms), 100):   # batched: a few requests, not one per ticker
+        chunk = ysyms[i:i + 100]
+        try:
+            d = yf.download(chunk, start=start.strftime("%Y-%m-%d"), interval="1d",
+                            auto_adjust=False, group_by="ticker", threads=True, progress=False)
+        except Exception as exc:
+            print(f"[us_pit] top-up batch failed: {exc}")
+            continue
+        if d is None or d.empty:
+            continue
+        hourly = None
+        for ys in chunk:
+            sym = ymap[ys]
+            try:
+                g = d[ys] if isinstance(d.columns, pd.MultiIndex) else d
+                g = g[["Open", "High", "Low", "Close", "Volume"]].copy()
+                g.index = _naive(g.index).normalize()
+                g.index.name = "Date"
+                last = behind[sym]
+                g = g[(g.index > last) & (g.index <= target) & g["Open"].notna()]
+                if g.empty:
+                    continue
+                if g["Close"].isna().any():   # Yahoo's null close: use the session's last hourly close
+                    if hourly is None:
+                        hourly = yf.download(chunk, start=g.index.min().strftime("%Y-%m-%d"), interval="1h",
+                                             auto_adjust=False, group_by="ticker", threads=True, progress=False)
+                    hc = hourly[ys]["Close"].dropna() if hourly is not None and not hourly.empty else pd.Series(dtype=float)
+                    if not hc.empty:
+                        hc.index = _naive(hc.index)
+                        lastc = hc.groupby(hc.index.normalize()).last()
+                        miss = g["Close"].isna()
+                        g.loc[miss, "Close"] = lastc.reindex(g.index[miss]).values
+                        g["High"] = g[["High", "Close"]].max(axis=1)
+                        g["Low"] = g[["Low", "Close"]].min(axis=1)
+                g = g[g["Close"].notna()].round(4)
+                if g.empty:
+                    continue
+                p = out / f"{sym}.parquet"
+                old = pd.read_parquet(p)
+                save_candles(pd.concat([old, g[old.columns.intersection(g.columns)]]), p)
+                n += 1
+            except Exception as exc:
+                print(f"[us_pit] top-up {sym}: {exc}")
+    print(f"[us_pit] topped up {n} of {len(behind)} to {target:%Y-%m-%d}")
+    return {"topped_up": n, "behind": len(behind), "session": f"{target:%Y-%m-%d}"}
+
+
 def update(data_dir: Path, start: str = DEFAULT_START, force: bool = False) -> dict:
     data = Path(data_dir)
     dl = download_source(data, force=force)
     if not dl["changed"] and (data / "universe" / MARKER).exists() and not force:
         uni = pd.read_parquet(data / "universe" / UNIVERSE, columns=["date"])
-        return {"ok": True, "changed": False, "last": f"{uni['date'].max():%Y-%m-%d}"}
-    res = build(data, start)
-    res["changed"] = True
+        res = {"ok": True, "changed": False, "last": f"{uni['date'].max():%Y-%m-%d}"}
+    else:
+        res = build(data, start)
+        res["changed"] = True
+    tu = top_up(data)
+    res["top_up"] = tu
+    if tu.get("topped_up"):
+        res["changed"] = True
     return res
 
 
