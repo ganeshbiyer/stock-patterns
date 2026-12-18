@@ -429,15 +429,17 @@ def build(country: str) -> dict:
         if fverdict:
             common_reasons.append(f"Fundamentals {fverdict}" + (f" ({fs:.0f})" if fs is not None else ""))
 
-        def _score(n_scans, fresh, extra=0.0):
-            s = min(n_scans, 3) * 12 + (rsr or 50) * 0.30
-            if srank is not None:
-                s += 10 if srank <= max(3, n_sectors // 3) else (4 if srank <= n_sectors // 2 else 0)
-            s += min(rvol3, 3.0) / 3.0 * 10
-            if fs is not None:
-                s += max(0.0, min(fs, 100.0)) / 10
-            s += 8 if fresh else 0
-            return round(min(s + extra, 100.0), 1)
+        def _score(n_scans, fresh):
+            """Total (max 100) and its parts, so the page can show how it was made."""
+            parts = {
+                "Scans": min(n_scans, 3) * 12,
+                "RS": round((rsr or 50) * 0.30, 1),
+                "Sector": (10 if srank <= max(3, n_sectors // 3) else (4 if srank <= n_sectors // 2 else 0)) if srank is not None else 0,
+                "RVOL": round(min(rvol3, 3.0) / 3.0 * 10, 1),
+                "Fundamentals": round(max(0.0, min(fs, 100.0)) / 10, 1) if fs is not None else 0,
+                "Fresh": 8 if fresh else 0,
+            }
+            return round(min(sum(parts.values()), 100.0), 1), parts
 
         # ---------- Swing
         sw_hits = [h for h in hits if h.get("scan") in SWING_SCANS]
@@ -486,7 +488,7 @@ def build(country: str) -> dict:
                         reasons.append("Blue sky (near all-time high)")
                     swing.append({
                         "symbol": base, "ticker": t, "market": mk, "close": _r(close),
-                        "score": _score(len(names), best["_fresh"]),
+                        "score": (sc := _score(len(names), best["_fresh"]))[0], "score_parts": sc[1],
                         "status": "Breakout" if best["_fresh"] else "Near trigger",
                         "scans": names, "reasons": reasons + common_reasons,
                         "entry": _r(entry), "stop": _r(stop), "target": _r(target), "rr": _r(rr, 1),
@@ -522,7 +524,7 @@ def build(country: str) -> dict:
                 r1 = lv["resistances"][0]["level"] if lv["resistances"] else None
                 positional.append({
                     "symbol": base, "ticker": t, "market": mk, "close": _r(close),
-                    "score": _score(len(names) + (1 if is_leader and not names else 0), fresh),
+                    "score": (sc := _score(len(names) + (1 if is_leader and not names else 0), fresh))[0], "score_parts": sc[1],
                     "status": "Breakout" if fresh else ("Leader" if not names else "Setup"),
                     "scans": names, "reasons": reasons + common_reasons,
                     "entry": _r(close), "stop": _r(stop), "target": _r(r1) if r1 else None, "rr": None,

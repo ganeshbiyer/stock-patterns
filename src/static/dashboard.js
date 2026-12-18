@@ -13991,6 +13991,13 @@ function _recFmt(v) {
   return n >= 1000 ? n.toLocaleString(undefined, {maximumFractionDigits: 1}) : n.toFixed(2);
 }
 
+function _recScoreTip(p) {
+  const sp = p.score_parts || {};
+  const max = {Scans: 36, RS: 30, Sector: 10, RVOL: 10, Fundamentals: 10, Fresh: 8};
+  const rows = Object.keys(max).filter(k => k in sp).map(k => k + ' ' + sp[k] + ' / ' + max[k]);
+  return escapeHtml(rows.length ? 'Score ' + p.score + ' = ' + rows.join(' + ') : 'Score ' + p.score);
+}
+
 function _recLevels(arr) {
   if (!arr || !arr.length) return '–';
   return arr.map(x => _recFmt(x.level)).join(' / ');
@@ -14073,7 +14080,7 @@ function renderRecommendations() {
     '<tr id="rec-row-swing-' + i + '" title="Click for chart, levels and reasons" onclick="selectRecommendation(\'swing\',' + i + ',true)">' +
     '<td class="text-left rec-sym"><span class="rec-caret">▸</span>' + escapeHtml(p.symbol) + '</td>' +
     '<td class="text-right">' + _recFmt(p.close) + '</td>' +
-    '<td class="text-right">' + (p.score ?? '–') + '</td>' +
+    '<td class="text-right rec-score" title="' + _recScoreTip(p) + '">' + (p.score ?? '–') + '</td>' +
     '<td class="text-left">' + _recStatus(p.status) + '</td>' +
     '<td class="text-right">' + _recFmt(p.entry) + '</td>' +
     '<td class="text-right" style="color:#e34948;">' + _recFmt(p.stop) + ' <span style="opacity:.7">(' + (p.risk_pct ?? '–') + '%)</span></td>' +
@@ -14087,7 +14094,7 @@ function renderRecommendations() {
     '<tr id="rec-row-positional-' + i + '" title="Click for chart, levels and reasons" onclick="selectRecommendation(\'positional\',' + i + ',true)">' +
     '<td class="text-left rec-sym"><span class="rec-caret">▸</span>' + escapeHtml(p.symbol) + '</td>' +
     '<td class="text-right">' + _recFmt(p.close) + '</td>' +
-    '<td class="text-right">' + (p.score ?? '–') + '</td>' +
+    '<td class="text-right rec-score" title="' + _recScoreTip(p) + '">' + (p.score ?? '–') + '</td>' +
     '<td class="text-left">' + _recStatus(p.status) + '</td>' +
     '<td class="text-right">' + _recFmt(p.entry) + '</td>' +
     '<td class="text-right" style="color:#e34948;">' + _recFmt(p.stop) + ' <span style="opacity:.7">(' + (p.risk_pct ?? '–') + '%)</span></td>' +
@@ -14133,6 +14140,7 @@ async function selectRecommendation(list, idx, fromUser) {
   if (body) {
     const lv = (k, v) => '<div class="k">' + k + '</div><div>' + v + '</div>';
     body.innerHTML =
+      (p.score_parts ? '<div style="margin-bottom:6px;"><b>Score ' + p.score + '</b> <span style="color:var(--muted-dark)">= ' + Object.entries(p.score_parts).map(([k, v]) => k + ' ' + v).join(' + ') + '</span></div>' : '') +
       '<b>Why</b><ul>' + (p.reasons || []).map(r => '<li>' + escapeHtml(r) + '</li>').join('') + '</ul>' +
       '<div class="rec-levels">' +
       lv('Entry', _recFmt(p.entry)) + lv('Stop', _recFmt(p.stop) + ' (' + (p.risk_pct ?? '–') + '% risk)') +

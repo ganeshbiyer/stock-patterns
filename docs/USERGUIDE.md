@@ -181,7 +181,7 @@ Swing and Positional picks, built from the latest scan results. The page rebuild
 - Close above a rising 200 DMA, RS rank 80 or more, and fundamentals not Weak.
 - **Stop** is 2% under the nearest weekly support, or 3% under the 200 DMA. **Target** is the next weekly resistance, or Open when there is none.
 
-**Score** (0–100) adds the number of scans hit, RS rank, the sector's 3-month rank, RVOL, the fundamentals score and a fresh breakout. RS rank is 1–99 within the country's scanned stocks, from 3, 6, 9 and 12-month returns.
+**Score** (0–100) sets the order of each list, highest first: scans hit (12 each, up to 3), RS rank × 0.3, sector strength (10 if in the top third by 3-month rank, 4 if in the top half), RVOL (up to 10), fundamentals score ÷ 10, and 8 for a fresh breakout. Hover a score to see its parts; the open row shows them too. RS rank is 1–99 within the country's scanned stocks, from 3, 6, 9 and 12-month returns.
 
 **Support and Resistance** are the two nearest levels each way, from clusters of swing highs and lows (the 50 and 200 DMA count as support). ATH marks the all-time high; **Blue sky** means the stock is at or near it with nothing overhead.
 

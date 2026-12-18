@@ -3090,3 +3090,4 @@ body.navy ::-webkit-scrollbar-thumb { background: #1f3a60; }
 .rec-caret { display: inline-block; width: 14px; color: var(--accent); font-size: 0.8rem; }
 .rec-table tbody tr:not(.rec-expand):hover { background: var(--row-hover, rgba(80,140,255,0.08)); }
 .rec-table tr:not(.rec-expand) > td:last-child, .rec-table th:last-child { padding: 5px 4px; text-align: center; }
+.rec-score { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
