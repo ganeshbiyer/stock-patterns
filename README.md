@@ -36,6 +36,9 @@ A local, end-of-day stock scanning and backtesting dashboard for NSE (India) and
 ![Stock Scanners](docs/images/Scanners.png)
 *Contains a mix of Swing and Positional scanners.*
 
+![Recommendations](docs/images/Recommendations.png)
+*Show Recommendations based on the Scan Results.*
+
 ![Back-Tester](docs/images/Backtest1.png)
 
 ![Back-Tester](docs/images/Backtest2.png)
