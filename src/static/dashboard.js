@@ -14029,6 +14029,7 @@ async function loadRecommendations(rebuild) {
       recData = null;
       renderRecommendations();
       setFooterStatus(label + ' recommendations: ' + (d.error || 'failed'), '#e34948');
+      _recClearStatusSoon(8000);
       return;
     }
     recData = d;
@@ -14036,9 +14037,22 @@ async function loadRecommendations(rebuild) {
     renderRecommendations();
     if (meta) meta.textContent = 'Data ' + (d.data_date || '–') + ' · built ' + (d.built_at || '').replace('T', ' ') + ' · ' + (d.markets || []).join(', ');
     setFooterStatus(label + ' recommendations: ' + d.swing.length + ' swing, ' + d.positional.length + ' positional', '#1baf7a');
+    _recClearStatusSoon(4000);
   } catch (e) {
     setFooterStatus('Recommendations failed: ' + e.message, '#e34948');
+    _recClearStatusSoon(8000);
   }
+}
+
+// Clear our own status line after a delay, unless something else replaced it.
+function _recClearStatusSoon(ms) {
+  const el = document.getElementById('footer-status');
+  if (!el) return;
+  const msg = el.textContent;
+  setTimeout(() => {
+    const now = document.getElementById('footer-status');
+    if (now && now.textContent === msg) clearFooterStatus();
+  }, ms);
 }
 
 function rebuildRecommendations() { loadRecommendations(true); }
