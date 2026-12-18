@@ -2990,6 +2990,7 @@ const PAGE_ROUTES = {
   settings: '/page/settings',
   setup: '/page/setup',
   backtest: '/page/backtest',
+  recommendations: '/page/recommendations',
 };
 
 async function loadPage(pageId) {
@@ -3167,6 +3168,10 @@ async function showPage(pageId) {
     if (savedMarket) sectorsPageMarket = savedMarket;
     if (savedPeriod) sectorsPagePeriod = savedPeriod;
     loadSectorsPageData();
+    refreshFreshnessBadges();
+  } else if (pageId === 'recommendations') {
+    await loadMarkets();
+    initRecommendationsPage();
     refreshFreshnessBadges();
   } else if (pageId === 'backtest') {
     await loadMarkets();
@@ -13950,4 +13955,253 @@ async function setupSaveDataDir() {
     msg.textContent = e.message;
     msg.className = 'setup-msg err';
   }
+}
+
+
+// ============ Recommendations page ============
+// Swing and Positional picks per country, built on the server from the latest
+// scan results and candles (src/scanners/recommendations.py).
+let recCountry = localStorage.getItem('stockpatterns-rec-country') || 'india';
+let recData = null;
+let recSelected = null;  // {list: 'swing'|'positional', idx}
+
+function initRecommendationsPage() {
+  if (!['india', 'us'].includes(recCountry)) recCountry = 'india';
+  fetch('/recommendations-settings').then(r => r.json()).then(d => {
+    const el = document.getElementById('rec-top-n');
+    if (el && d && d.ok && d.settings) el.value = d.settings.top_n;
+  }).catch(() => {});
+  setRecCountry(recCountry);
+}
+
+function setRecCountry(country) {
+  recCountry = country;
+  localStorage.setItem('stockpatterns-rec-country', country);
+  ['india', 'us'].forEach(c => {
+    const b = document.getElementById('rec-country-' + c);
+    if (b) b.classList.toggle('active', c === country);
+  });
+  loadRecommendations(false);
+}
+
+function _recFmt(v) {
+  if (v === null || v === undefined || v === '') return '–';
+  const n = Number(v);
+  if (!isFinite(n)) return '–';
+  return n >= 1000 ? n.toLocaleString(undefined, {maximumFractionDigits: 1}) : n.toFixed(2);
+}
+
+function _recLevels(arr) {
+  if (!arr || !arr.length) return '–';
+  return arr.map(x => _recFmt(x.level)).join(' / ');
+}
+
+function _recEvent(e) {
+  if (!e) return '';
+  const txt = escapeHtml(e.what || 'Event') + ' ' + escapeHtml(e.date) + (e.days === 0 ? ' (today)' : ' (' + e.days + 'd)');
+  return e.warn ? '<span class="rec-event-warn" title="Event within the warning window">⚠ ' + txt + '</span>' : txt;
+}
+
+function _recStatus(s) {
+  const cls = s === 'Breakout' ? 'rec-breakout' : (s === 'Near trigger' ? 'rec-near' : '');
+  return '<span class="rec-badge ' + cls + '">' + escapeHtml(s || '') + '</span>';
+}
+
+async function loadRecommendations(rebuild) {
+  const meta = document.getElementById('rec-meta');
+  const label = recCountry === 'india' ? 'India' : 'US';
+  setFooterStatus((rebuild ? 'Rebuilding' : 'Loading') + ' ' + label + ' recommendations…');
+  if (meta) meta.textContent = '';
+  try {
+    const res = rebuild
+      ? await fetch('/recommendations-rebuild', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({country: recCountry})})
+      : await fetch('/recommendations?country=' + encodeURIComponent(recCountry), {cache: 'no-store'});
+    const d = await res.json();
+    if (!document.getElementById('rec-swing-body')) return;  // left the page
+    if (!d.ok) {
+      recData = null;
+      renderRecommendations();
+      setFooterStatus(label + ' recommendations: ' + (d.error || 'failed'), '#e34948');
+      return;
+    }
+    recData = d;
+    recSelected = null;
+    renderRecommendations();
+    if (meta) meta.textContent = 'Data ' + (d.data_date || '–') + ' · built ' + (d.built_at || '').replace('T', ' ') + ' · ' + (d.markets || []).join(', ');
+    setFooterStatus(label + ' recommendations: ' + d.swing.length + ' swing, ' + d.positional.length + ' positional', '#1baf7a');
+  } catch (e) {
+    setFooterStatus('Recommendations failed: ' + e.message, '#e34948');
+  }
+}
+
+function rebuildRecommendations() { loadRecommendations(true); }
+
+async function saveRecTopN() {
+  const el = document.getElementById('rec-top-n');
+  const n = parseInt(el && el.value, 10);
+  if (!n || n < 1) return;
+  try {
+    await fetch('/recommendations-settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({settings: {top_n: n}})});
+    loadRecommendations(true);
+  } catch (e) {
+    setFooterStatus('Could not save Top: ' + e.message, '#e34948');
+  }
+}
+
+function renderRecommendations() {
+  const sw = document.getElementById('rec-swing-body');
+  const ps = document.getElementById('rec-pos-body');
+  if (!sw || !ps) return;
+  const none = (cols, msg) => '<tr><td colspan="' + cols + '" class="rec-empty">' + msg + '</td></tr>';
+  if (!recData) {
+    sw.innerHTML = none(13, 'No recommendations yet. Run the scans, then Rebuild.');
+    ps.innerHTML = none(13, '');
+    return;
+  }
+  const why = p => {
+    const r = p.reasons || [];
+    return '<td class="rec-why" title="' + escapeHtml(r.join('\n')) + '"><div class="rec-clamp">' + escapeHtml(r.join(' · ')) + '</div></td>';
+  };
+  const ev = p => '<td class="text-left rec-ev" title="' + escapeHtml(p.event ? (p.event.what + ' ' + p.event.date) : '') + '"><div class="rec-clamp">' + _recEvent(p.event) + '</div></td>';
+  const rr = p => {
+    if (p.rr !== null && p.rr !== undefined) return p.rr;
+    if (p.target && p.entry && p.stop && p.entry > p.stop) return ((p.target - p.entry) / (p.entry - p.stop)).toFixed(1);
+    return '–';
+  };
+  const wl = p => '<td><button class="scan-btn" title="Add to watchlist" onclick="event.stopPropagation(); addToWatchlist(\'' + jsAttrString(p.symbol) + '\')" style="padding:2px 7px;font-size:0.7rem;">+</button></td>';
+  sw.innerHTML = recData.swing.length ? recData.swing.map((p, i) =>
+    '<tr id="rec-row-swing-' + i + '" title="Click for chart, levels and reasons" onclick="selectRecommendation(\'swing\',' + i + ',true)">' +
+    '<td class="text-left rec-sym"><span class="rec-caret">▸</span>' + escapeHtml(p.symbol) + '</td>' +
+    '<td class="text-right">' + _recFmt(p.close) + '</td>' +
+    '<td class="text-right">' + (p.score ?? '–') + '</td>' +
+    '<td class="text-left">' + _recStatus(p.status) + '</td>' +
+    '<td class="text-right">' + _recFmt(p.entry) + '</td>' +
+    '<td class="text-right" style="color:#e34948;">' + _recFmt(p.stop) + ' <span style="opacity:.7">(' + (p.risk_pct ?? '–') + '%)</span></td>' +
+    '<td class="text-right" style="color:#1baf7a;">' + _recFmt(p.target) + '</td>' +
+    '<td class="text-right">' + rr(p) + '</td>' +
+    '<td class="text-right">' + _recLevels(p.supports) + '</td>' +
+    '<td class="text-right">' + (p.blue_sky ? 'Blue sky' : _recLevels(p.resistances)) + '</td>' +
+    ev(p) + why(p) + wl(p) + '</tr>').join('')
+    : none(13, 'No swing setups pass the filters today.');
+  ps.innerHTML = recData.positional.length ? recData.positional.map((p, i) =>
+    '<tr id="rec-row-positional-' + i + '" title="Click for chart, levels and reasons" onclick="selectRecommendation(\'positional\',' + i + ',true)">' +
+    '<td class="text-left rec-sym"><span class="rec-caret">▸</span>' + escapeHtml(p.symbol) + '</td>' +
+    '<td class="text-right">' + _recFmt(p.close) + '</td>' +
+    '<td class="text-right">' + (p.score ?? '–') + '</td>' +
+    '<td class="text-left">' + _recStatus(p.status) + '</td>' +
+    '<td class="text-right">' + _recFmt(p.entry) + '</td>' +
+    '<td class="text-right" style="color:#e34948;">' + _recFmt(p.stop) + ' <span style="opacity:.7">(' + (p.risk_pct ?? '–') + '%)</span></td>' +
+    '<td class="text-right" style="color:#1baf7a;">' + (p.target ? _recFmt(p.target) : 'Open') + '</td>' +
+    '<td class="text-right">' + rr(p) + '</td>' +
+    '<td class="text-right">' + _recLevels(p.supports) + '</td>' +
+    '<td class="text-right">' + (p.blue_sky ? 'Blue sky' : _recLevels(p.resistances)) + '</td>' +
+    ev(p) + why(p) + wl(p) + '</tr>').join('')
+    : none(13, 'No positional candidates pass the filters today.');
+}
+
+function _recNarrow() { return true; }  // details always open under the clicked row
+
+async function selectRecommendation(list, idx, fromUser) {
+  if (!recData) return;
+  const p = (list === 'swing' ? recData.swing : recData.positional)[idx];
+  if (!p) return;
+  const narrow = _recNarrow();
+  const same = recSelected && recSelected.list === list && recSelected.idx === idx;
+  document.querySelectorAll('.rec-expand').forEach(r => r.remove());
+  document.querySelectorAll('.rec-table tbody tr').forEach(tr => tr.classList.remove('rec-selected'));
+  document.querySelectorAll('.rec-caret').forEach(c => c.textContent = '▸');
+  // Narrow screens show the detail under the clicked row; a second click closes it.
+  if (narrow && (!fromUser || same)) { recSelected = same ? null : recSelected; if (!fromUser) recSelected = null; return; }
+  recSelected = {list, idx};
+  const row = document.getElementById('rec-row-' + list + '-' + idx);
+  if (row) {
+    row.classList.add('rec-selected');
+    const caret = row.querySelector('.rec-caret');
+    if (caret) caret.textContent = '▾';
+  }
+  let chartId = 'rec-chart', bodyId = 'rec-detail-body';
+  if (narrow && row) {
+    const tr = document.createElement('tr');
+    tr.className = 'rec-expand';
+    tr.innerHTML = '<td colspan="' + row.children.length + '"><div class="rec-expand-inner"><div id="rec-x-chart" class="rec-chart"></div><div id="rec-x-body" class="rec-detail-body"></div></div></td>';
+    row.after(tr);
+    chartId = 'rec-x-chart'; bodyId = 'rec-x-body';
+  }
+  const title = document.getElementById('rec-detail-title');
+  if (title) title.textContent = p.symbol + ' · ' + (list === 'swing' ? 'Swing' : 'Positional') + (p.sector ? ' · ' + p.sector : '');
+  const body = document.getElementById(bodyId);
+  if (body) {
+    const lv = (k, v) => '<div class="k">' + k + '</div><div>' + v + '</div>';
+    body.innerHTML =
+      '<b>Why</b><ul>' + (p.reasons || []).map(r => '<li>' + escapeHtml(r) + '</li>').join('') + '</ul>' +
+      '<div class="rec-levels">' +
+      lv('Entry', _recFmt(p.entry)) + lv('Stop', _recFmt(p.stop) + ' (' + (p.risk_pct ?? '–') + '% risk)') +
+      lv('Target', p.target ? _recFmt(p.target) + (p.rr ? ' (R:R ' + p.rr + ')' : '') : 'Open') +
+      lv('Resistance', p.blue_sky ? 'Blue sky (near all-time high)' : (p.resistances || []).map(r => _recFmt(r.level) + (r.kind === 'ATH' ? ' (ATH)' : (r.touches > 1 ? ' (' + r.touches + ' touches)' : ''))).join(', ') || '–') +
+      lv('Support', (p.supports || []).map(s => _recFmt(s.level) + (s.kind !== 'swing' ? ' (' + s.kind + ')' : (s.touches > 1 ? ' (' + s.touches + ' touches)' : ''))).join(', ') || '–') +
+      (p.event ? lv('Event', _recEvent(p.event)) : '') +
+      '</div>';
+  }
+  const box = document.getElementById(chartId);
+  if (!box) return;
+  box.innerHTML = '';
+  try {
+    const qs = new URLSearchParams({ticker: p.ticker || p.symbol});
+    if (p.market) qs.set('market', p.market);
+    const resp = await fetch('/candles?' + qs.toString());
+    const d = await resp.json();
+    if (!d.ok) throw new Error(d.error || 'no candles');
+    if (!recSelected || recSelected.list !== list || recSelected.idx !== idx) return;
+    let c = (d.candles || []).map(r => ({date: r[0], o: r[1], h: r[2], l: r[3], c: r[4]}));
+    if (list === 'positional') c = aggregateCandles(c, 'Weekly').slice(-104);
+    else c = c.slice(-120);
+    drawRecChart(box, c, p);
+  } catch (e) {
+    box.innerHTML = '<div class="rec-empty">Chart unavailable: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+function drawRecChart(box, candles, p) {
+  if (!candles.length) { box.innerHTML = '<div class="rec-empty">No candles.</div>'; return; }
+  const W = Math.max(box.clientWidth || 480, 300), H = box.clientHeight || 300;
+  const padL = 6, padR = 125, padT = 10, padB = 18;
+  const lines = [];
+  (p.supports || []).forEach((s, i) => lines.push({v: s.level, c: '#1baf7a', lab: 'S' + (i + 1)}));
+  (p.resistances || []).forEach((r, i) => lines.push({v: r.level, c: '#e34948', lab: r.kind === 'ATH' ? 'ATH' : 'R' + (i + 1)}));
+  if (p.entry) lines.push({v: p.entry, c: '#4a90e2', lab: 'Entry', dash: true});
+  if (p.stop) lines.push({v: p.stop, c: '#e34948', lab: 'Stop', dash: true});
+  if (p.target) lines.push({v: p.target, c: '#1baf7a', lab: 'Target', dash: true});
+  let lo = Math.min(...candles.map(k => k.l)), hi = Math.max(...candles.map(k => k.h));
+  lines.forEach(l => { lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
+  const span = (hi - lo) || 1; lo -= span * 0.03; hi += span * 0.03;
+  const y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+  const n = candles.length, cw = (W - padL - padR) / n;
+  const x = i => padL + i * cw + cw / 2;
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">';
+  candles.forEach((k, i) => {
+    const up = k.c >= k.o, col = up ? '#1baf7a' : '#e34948';
+    const bw = Math.max(1, cw * 0.65);
+    svg += '<line x1="' + x(i) + '" x2="' + x(i) + '" y1="' + y(k.h) + '" y2="' + y(k.l) + '" stroke="' + col + '" stroke-width="1"/>';
+    const top = y(Math.max(k.o, k.c)), bot = y(Math.min(k.o, k.c));
+    svg += '<rect x="' + (x(i) - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + Math.max(1, bot - top) + '" fill="' + col + '"/>';
+  });
+  // Lines at the same price share one label; labels are pushed apart so none overlap.
+  const merged = [];
+  lines.forEach(l => {
+    const m = merged.find(o => Math.abs(o.v - l.v) <= Math.abs(l.v) * 0.0005);
+    if (m) m.lab += ' / ' + l.lab; else merged.push(Object.assign({}, l));
+  });
+  merged.forEach(l => { l.y = y(l.v); l.ty = l.y + 3; });
+  merged.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < merged.length; i++) {
+    if (merged[i].ty - merged[i - 1].ty < 11) merged[i].ty = merged[i - 1].ty + 11;
+  }
+  merged.forEach(l => {
+    svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + l.y + '" y2="' + l.y + '" stroke="' + l.c + '" stroke-width="1" ' + (l.dash ? 'stroke-dasharray="5,4"' : 'opacity="0.8"') + '/>';
+    svg += '<text x="' + (W - padR + 4) + '" y="' + l.ty + '" font-size="10" fill="' + l.c + '">' + l.lab + ' ' + _recFmt(l.v) + '</text>';
+  });
+  svg += '<text x="' + padL + '" y="' + (H - 4) + '" font-size="10" fill="currentColor" opacity="0.6">' + escapeHtml(candles[0].date) + '</text>';
+  svg += '<text x="' + (W - padR) + '" y="' + (H - 4) + '" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">' + escapeHtml(candles[n - 1].date) + '</text>';
+  svg += '</svg>';
+  box.innerHTML = svg;
 }

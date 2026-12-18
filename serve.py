@@ -647,6 +647,20 @@ class Handler(BaseHTTPRequestHandler):
             self._serve_events()
             return
 
+        if path in ("/recommendations", "/recommendations-settings"):
+            try:
+                from urllib.parse import urlparse, parse_qs
+                sys.path.insert(0, str(SCANNER_DIR))
+                import recommendations as _rec  # type: ignore[import-not-found]
+                if path == "/recommendations-settings":
+                    self._json(200, {"ok": True, "settings": _rec.load_settings()})
+                else:
+                    country = parse_qs(urlparse(self.path).query).get("country", ["india"])[0]
+                    self._json(200, _rec.get(country))
+            except Exception as exc:  # pragma: no cover
+                self._json(500, {"ok": False, "error": str(exc)})
+            return
+
         if path in ("/indices", "/indices-available"):
             try:
                 from urllib.parse import urlparse, parse_qs
@@ -732,6 +746,7 @@ class Handler(BaseHTTPRequestHandler):
             "/page/settings": "settings.html",
             "/page/sectors": "sectors.html",
             "/page/backtest": "backtest.html",
+            "/page/recommendations": "recommendations.html",
             "/page/setup": "setup.html",
         }
         if path in page_map:
@@ -1359,6 +1374,16 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_insiders_refresh(payload)
         elif self.path == "/events-refresh":
             self._handle_events_refresh(payload)
+        elif self.path in ("/recommendations-rebuild", "/recommendations-settings"):
+            try:
+                sys.path.insert(0, str(SCANNER_DIR))
+                import recommendations as _rec  # type: ignore[import-not-found]
+                if self.path == "/recommendations-settings":
+                    self._json(200, _rec.save_settings(payload.get("settings") or {}))
+                else:
+                    self._json(200, _rec.build(payload.get("country") or "india"))
+            except Exception as exc:  # pragma: no cover
+                self._json(500, {"ok": False, "error": str(exc)})
         elif self.path in ("/indices-refresh", "/indices-config"):
             try:
                 sys.path.insert(0, str(SCANNER_DIR))

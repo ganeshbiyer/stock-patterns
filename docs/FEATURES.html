@@ -29,17 +29,19 @@ scanners</a></li>
 page</a></li>
 <li><a href="#6-stock-research-panel" id="toc-6-stock-research-panel">6.
 Stock research panel</a></li>
-<li><a href="#7-backtest" id="toc-7-backtest">7. Backtest</a></li>
-<li><a href="#8-momentum" id="toc-8-momentum">8. Momentum</a></li>
-<li><a href="#9-portfolio" id="toc-9-portfolio">9. Portfolio</a></li>
-<li><a href="#10-watchlist" id="toc-10-watchlist">10. Watchlist</a></li>
-<li><a href="#11-fundamentals" id="toc-11-fundamentals">11.
+<li><a href="#7-recommendations" id="toc-7-recommendations">7.
+Recommendations</a></li>
+<li><a href="#8-backtest" id="toc-8-backtest">8. Backtest</a></li>
+<li><a href="#9-momentum" id="toc-9-momentum">9. Momentum</a></li>
+<li><a href="#10-portfolio" id="toc-10-portfolio">10. Portfolio</a></li>
+<li><a href="#11-watchlist" id="toc-11-watchlist">11. Watchlist</a></li>
+<li><a href="#12-fundamentals" id="toc-12-fundamentals">12.
 Fundamentals</a></li>
-<li><a href="#12-settings" id="toc-12-settings">12. Settings</a></li>
-<li><a href="#13-interface" id="toc-13-interface">13. Interface</a></li>
-<li><a href="#14-data-layout" id="toc-14-data-layout">14. Data
+<li><a href="#13-settings" id="toc-13-settings">13. Settings</a></li>
+<li><a href="#14-interface" id="toc-14-interface">14. Interface</a></li>
+<li><a href="#15-data-layout" id="toc-15-data-layout">15. Data
 layout</a></li>
-<li><a href="#15-known-limits" id="toc-15-known-limits">15. Known
+<li><a href="#16-known-limits" id="toc-16-known-limits">16. Known
 limits</a></li>
 </ul></li>
 </ul></nav><main><h1 id="stock-patterns--feature-list">Stock Patterns — Feature List</h1>
@@ -342,7 +344,35 @@ delivery on a down day). A legend explains the colours.</li>
 a data-freshness indicator.</li>
 </ul>
 <hr />
-<h2 id="7-backtest">7. Backtest</h2>
+<h2 id="7-recommendations">7. Recommendations</h2>
+<p>A Recommendations page after Scanners, with India and US shown
+separately.</p>
+<ul>
+<li><strong>Swing</strong> picks: fresh Donchian, VCP, Follow The
+Leaders or CAR + Darvas signals (last 3 bars, or within 3% of the
+trigger), above the 20 and 50 DMA, RVOL ≥ 1.2, R:R ≥ 2, with entry,
+stop, target and daily support and resistance.</li>
+<li><strong>Positional</strong> picks: Blue sky, Multi-year base,
+Cycle-high or IPO base results, or RS leaders, above a rising 200 DMA,
+RS rank ≥ 80 and fundamentals not Weak, with stop, target and weekly
+support and resistance.</li>
+<li>A 0–100 score from scans hit, RS rank, sector rank, RVOL,
+fundamentals and freshness, plus a plain list of reasons for each
+pick.</li>
+<li>Support and resistance from clustered swing highs and lows, the 50
+and 200 DMA, and the all-time high (Blue sky when nothing is
+overhead).</li>
+<li>Next event for each pick: NSE event calendar for India, next
+earnings date (Yahoo, cached daily) for US, flagged when it is within 5
+days.</li>
+<li>ASM/GSM stocks are excluded for India. Top N per list is editable
+(default 10).</li>
+<li>Rebuilt at the end of every scan run, by Rebuild, or when scan files
+are newer. Click a row for a chart with the levels; <strong>+</strong>
+adds it to a watchlist.</li>
+</ul>
+<hr />
+<h2 id="8-backtest">8. Backtest</h2>
 <p>Backtests one scan's entry signals as a portfolio over a date range
 on stored candles.</p>
 <p><strong>Settings</strong></p>
@@ -415,7 +445,7 @@ it later. Runs are stored in <code>data/backtests/</code>.</p>
 <p>The engine has been rewritten and verified with a 4,992-case scenario
 suite and a numba-accelerated day loop.</p>
 <hr />
-<h2 id="8-momentum">8. Momentum</h2>
+<h2 id="9-momentum">9. Momentum</h2>
 <ul>
 <li>Define momentum scans by market, source (symbol list or watchlist),
 benchmark, Top N, exit rank, capital per trade, minimum quantity and
@@ -431,7 +461,7 @@ it, and fill back to Top N. Results go to
 <code>data/momentum/</code>.</li>
 </ul>
 <hr />
-<h2 id="9-portfolio">9. Portfolio</h2>
+<h2 id="10-portfolio">10. Portfolio</h2>
 <ul>
 <li>Multiple named portfolios, with holdings tagged by market.</li>
 <li><strong>Overview:</strong> totals, PnL, win rate, per-portfolio
@@ -453,7 +483,7 @@ and CSV export.</li>
 custom portfolio names. A holding with no candles shows "no data".</li>
 </ul>
 <hr />
-<h2 id="10-watchlist">10. Watchlist</h2>
+<h2 id="11-watchlist">11. Watchlist</h2>
 <ul>
 <li>Multiple named watchlists: create, rename, reorder and delete
 them.</li>
@@ -463,7 +493,7 @@ Symbols are validated against the universe.</li>
 Breakout, shown in a dismissable banner.</li>
 </ul>
 <hr />
-<h2 id="11-fundamentals">11. Fundamentals</h2>
+<h2 id="12-fundamentals">12. Fundamentals</h2>
 <ul>
 <li><strong>India:</strong> Screener.in scraper for the Nifty 500 (the
 bundled <code>screener_scraper.py</code>). Refresh options: older than
@@ -487,7 +517,7 @@ ticked (India and US stored separately); ETF markets are skipped.</li>
 bar.</li>
 </ul>
 <hr />
-<h2 id="12-settings">12. Settings</h2>
+<h2 id="13-settings">13. Settings</h2>
 <ul>
 <li><strong>Symbol Sources:</strong> download NSE index lists (Nifty 50
 through Total Market, ETFs) and US lists (S&amp;P 100/500), NSE sector
@@ -500,7 +530,7 @@ list.</li>
 page tabs (Seq column).</li>
 </ul>
 <hr />
-<h2 id="13-interface">13. Interface</h2>
+<h2 id="14-interface">14. Interface</h2>
 <ul>
 <li><strong>Themes:</strong> Light, Slate, Dark and Navy, chosen with
 the four swatches in the header.</li>
@@ -515,24 +545,24 @@ ticks.</li>
 writes.</li>
 </ul>
 <hr />
-<h2 id="14-data-layout">14. Data layout</h2>
+<h2 id="15-data-layout">15. Data layout</h2>
 <pre><code>&lt;DATA_DIR&gt;/
 ├── candles/india/*.parquet, candles/us/*.parquet
 ├── universe/nse_pit.parquet, us_pit.parquet, us_source/
 ├── sectors/combined.csv, us_industries.csv
 ├── symbols/*.csv
-├── market_data/        breadth, movers, sector_performance, sector_rrg, delivery, sentiment, insiders
+├── market_data/        breadth, movers, sector_performance, sector_rrg, delivery, sentiment, insiders, recommendations
 ├── scanner/            screen_state/&lt;market&gt;/, groups, rejected
 ├── backtests/          saved backtest runs
 ├── momentum/           momentum results
 ├── portfolio/          holdings, closed trades, exit_checks.json
 ├── fundamentals/       per-market fundamentals
 ├── config/bhav.json    bhavcopy folder, index_map, exclude_symbols
-├── config/markets.json, benchmark.json, universe_benchmarks.json
+├── config/markets.json, benchmark.json, universe_benchmarks.json, recommendations.json
 ├── holidays_in.json</code></pre>
 <p>No code reads or writes <code>data/results</code>.</p>
 <hr />
-<h2 id="15-known-limits">15. Known limits</h2>
+<h2 id="16-known-limits">16. Known limits</h2>
 <ul>
 <li>Delivery data starts in late 2019; trade-to-trade (BE) stocks always
 show 100% delivery.</li>

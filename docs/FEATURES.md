@@ -101,7 +101,21 @@ Opened from the **i** icon on any stock row. It docks as a third column, follows
 
 ---
 
-## 7. Backtest
+## 7. Recommendations
+
+A Recommendations page after Scanners, with India and US shown separately.
+
+- **Swing** picks: fresh Donchian, VCP, Follow The Leaders or CAR + Darvas signals (last 3 bars, or within 3% of the trigger), above the 20 and 50 DMA, RVOL ≥ 1.2, R:R ≥ 2, with entry, stop, target and daily support and resistance.
+- **Positional** picks: Blue sky, Multi-year base, Cycle-high or IPO base results, or RS leaders, above a rising 200 DMA, RS rank ≥ 80 and fundamentals not Weak, with stop, target and weekly support and resistance.
+- A 0–100 score from scans hit, RS rank, sector rank, RVOL, fundamentals and freshness, plus a plain list of reasons for each pick.
+- Support and resistance from clustered swing highs and lows, the 50 and 200 DMA, and the all-time high (Blue sky when nothing is overhead).
+- Next event for each pick: NSE event calendar for India, next earnings date (Yahoo, cached daily) for US, flagged when it is within 5 days.
+- ASM/GSM stocks are excluded for India. Top N per list is editable (default 10).
+- Rebuilt at the end of every scan run, by Rebuild, or when scan files are newer. Click a row for a chart with the levels; **+** adds it to a watchlist.
+
+---
+
+## 8. Backtest
 
 Backtests one scan's entry signals as a portfolio over a date range on stored candles.
 
@@ -127,7 +141,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 8. Momentum
+## 9. Momentum
 
 - Define momentum scans by market, source (symbol list or watchlist), benchmark, Top N, exit rank, capital per trade, minimum quantity and sector tilt.
 - **Composite score:** 3M/6M/12M excess momentum, 52-week-high proximity, volatility-adjusted momentum, trend quality, consistency and drawdown.
@@ -136,7 +150,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 9. Portfolio
+## 10. Portfolio
 
 - Multiple named portfolios, with holdings tagged by market.
 - **Overview:** totals, PnL, win rate, per-portfolio cards, performance by market, sector exposure, top winners and losers, largest positions, and health (average holding period, turnover, max drawdown, Sharpe).
@@ -148,7 +162,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 10. Watchlist
+## 11. Watchlist
 
 - Multiple named watchlists: create, rename, reorder and delete them.
 - Add from any stock row with **+Watch**, or add in bulk. Symbols are validated against the universe.
@@ -156,7 +170,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 11. Fundamentals
+## 12. Fundamentals
 
 - **India:** Screener.in scraper for the Nifty 500 (the bundled `screener_scraper.py`). Refresh options: older than 7/30/90 days, or all.
 - **US:** yfinance fundamentals.
@@ -167,7 +181,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 12. Settings
+## 13. Settings
 
 - **Symbol Sources:** download NSE index lists (Nifty 50 through Total Market, ETFs) and US lists (S&P 100/500), NSE sector symbols (`data/sectors/combined.csv`) and US industries.
 - **Benchmark:** add and remove benchmarks (ticker and name).
@@ -176,7 +190,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 13. Interface
+## 14. Interface
 
 - **Themes:** Light, Slate, Dark and Navy, chosen with the four swatches in the header.
 - **Market status** indicators for India and the US in the header.
@@ -186,7 +200,7 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 
 ---
 
-## 14. Data layout
+## 15. Data layout
 
 ```
 <DATA_DIR>/
@@ -194,14 +208,14 @@ The engine has been rewritten and verified with a 4,992-case scenario suite and 
 ├── universe/nse_pit.parquet, us_pit.parquet, us_source/
 ├── sectors/combined.csv, us_industries.csv
 ├── symbols/*.csv
-├── market_data/        breadth, movers, sector_performance, sector_rrg, delivery, sentiment, insiders
+├── market_data/        breadth, movers, sector_performance, sector_rrg, delivery, sentiment, insiders, recommendations
 ├── scanner/            screen_state/<market>/, groups, rejected
 ├── backtests/          saved backtest runs
 ├── momentum/           momentum results
 ├── portfolio/          holdings, closed trades, exit_checks.json
 ├── fundamentals/       per-market fundamentals
 ├── config/bhav.json    bhavcopy folder, index_map, exclude_symbols
-├── config/markets.json, benchmark.json, universe_benchmarks.json
+├── config/markets.json, benchmark.json, universe_benchmarks.json, recommendations.json
 ├── holidays_in.json
 ```
 
@@ -209,7 +223,7 @@ No code reads or writes `data/results`.
 
 ---
 
-## 15. Known limits
+## 16. Known limits
 
 - Delivery data starts in late 2019; trade-to-trade (BE) stocks always show 100% delivery.
 - Demergers are not adjusted in bhavcopy candles (for example HEGAM, September 2026).

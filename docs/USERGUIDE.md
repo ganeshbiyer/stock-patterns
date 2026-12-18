@@ -61,8 +61,9 @@ Do these in order.
 | 2 | Actions → **Build Market Data** | Refreshes breadth, movers, sectors and sentiment |
 | 3 | Actions → run the **scanners** | Updates Forming / Fresh Breakout / Played Out |
 | 4 | **Scanners** page → Fresh Breakout | Review new setups, open the research panel |
-| 5 | **Portfolio** → Exit Check | See holdings that broke their N-day low |
-| 6 | **Markets → Sector Rotation (RRG)** | See which sectors are gaining or losing relative strength |
+| 5 | **Recommendations** page | Swing and Positional picks with levels, rebuilt after the scans |
+| 6 | **Portfolio** → Exit Check | See holdings that broke their N-day low |
+| 7 | **Markets → Sector Rotation (RRG)** | See which sectors are gaining or losing relative strength |
 
 The bhavcopy download keeps a file only if its date matches the trading day. On a holiday, or before NSE publishes, nothing is added. Run it again later.
 
@@ -70,7 +71,7 @@ The bhavcopy download keeps a file only if its date matches the trading day. On 
 
 ## 4. Header
 
-- **Page tabs:** Markets, Watchlist, Scanners, Backtest, Momentum, Portfolio and Settings.
+- **Page tabs:** Markets, Watchlist, Scanners, Recommendations, Backtest, Momentum, Portfolio and Settings.
 - **Market status:** shows whether the Indian and US markets are open.
 - **Actions:** download candles, download fundamentals, build market data, run scanners, and How the Scans Work.
 - **Theme swatches:** Navy, Dark, Slate and Light. Your choice is remembered.
@@ -166,7 +167,31 @@ Two optional settings in its criteria:
 
 ---
 
-## 7. Backtest page
+## 7. Recommendations page
+
+Swing and Positional picks, built from the latest scan results. The page rebuilds after every scan run. Use **India** or **US** to switch countries, **Top** to set how many picks each list shows (default 10), and **Rebuild** to build it again now.
+
+**Swing** (days to about 3 weeks, daily levels)
+- A Donchian, VCP, Follow The Leaders or CAR + Darvas breakout in the last 3 bars, or a setup within 3% of its trigger.
+- Close above the 20 and 50 DMA, and RVOL at least 1.2 (best of the last 3 bars).
+- **Entry** is the close for a breakout, or the trigger for a setup. **Stop** is the nearest support minus a quarter ATR, or 1.5 ATR when no support is close. **Target** is the first resistance above entry, or 3R when there is none. Picks need R:R of 2 or more.
+
+**Positional** (weeks to months, weekly levels)
+- A Blue sky, Multi-year base, Cycle-high or IPO base result, or an RS leader (RS rank 90 or more).
+- Close above a rising 200 DMA, RS rank 80 or more, and fundamentals not Weak.
+- **Stop** is 2% under the nearest weekly support, or 3% under the 200 DMA. **Target** is the next weekly resistance, or Open when there is none.
+
+**Score** (0–100) adds the number of scans hit, RS rank, the sector's 3-month rank, RVOL, the fundamentals score and a fresh breakout. RS rank is 1–99 within the country's scanned stocks, from 3, 6, 9 and 12-month returns.
+
+**Support and Resistance** are the two nearest levels each way, from clusters of swing highs and lows (the 50 and 200 DMA count as support). ATH marks the all-time high; **Blue sky** means the stock is at or near it with nothing overhead.
+
+**Event** shows the next corporate event: the NSE event calendar for India (refresh it in Markets → Events) and the next earnings date for US (from Yahoo, checked once a day). ⚠ marks an event within 5 days.
+
+India drops stocks under ASM/GSM. Click a row to see its chart with the levels, entry, stop and target, and the full list of reasons. The chart opens under the row; click the row again to close it. **+** adds the stock to a watchlist.
+
+---
+
+## 8. Backtest page
 
 1. Choose the **scan**, **universe** (any stock list in `data/symbols`), **dates** and **capital**. There is no market picker: the market follows the list, and the benchmark comes from Universe Mapping.
 2. **Entry:** Next open is the default and the more realistic choice. Signal-day close assumes you buy at the same close that triggered the signal. **At trigger** places a buy-stop at the scan's trigger and fills at the higher of the open and the trigger. CAR + Darvas uses last week's high, and Follow The Leaders uses the box high.
@@ -188,7 +213,7 @@ Two optional settings in its criteria:
 
 ---
 
-## 8. Momentum page
+## 9. Momentum page
 
 1. Click **Define Momentum Scan**. Set the name, market, source (symbol list or watchlist), benchmark, Top N, exit rank, capital per trade, minimum quantity and sector tilt.
 2. **Run** the scan. Results are ranked by composite score, and stocks failing the trend gate are excluded.
@@ -196,7 +221,7 @@ Two optional settings in its criteria:
 
 ---
 
-## 9. Portfolio page
+## 10. Portfolio page
 
 - Create a portfolio with **New Portfolio**, then use **Add Holding** (symbol, buy price, quantity, buy date).
 - **Import Holdings from CSV:** columns `Symbol, Buy Price, Quantity, Buy Date`. Download the sample to see the format. Choose append, or **Replace all** (this deletes the existing lots).
@@ -206,7 +231,7 @@ Two optional settings in its criteria:
 
 ---
 
-## 10. Watchlist page
+## 11. Watchlist page
 
 - Add stocks with **+Watch** from any row, or from the watchlist page.
 - Use **Manage watchlists** to create, rename, reorder or delete lists.
@@ -214,7 +239,7 @@ Two optional settings in its criteria:
 
 ---
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -231,7 +256,7 @@ Two optional settings in its criteria:
 
 ---
 
-## 12. Where your data lives
+## 13. Where your data lives
 
 | What | Path |
 |---|---|
@@ -239,6 +264,7 @@ Two optional settings in its criteria:
 | Point-in-time universes | `data/universe/` |
 | Scan states | `data/scanner/screen_state/<market>/` |
 | Market data cache | `data/market_data/` |
+| Recommendations | `data/market_data/recommendations/`, settings in `data/config/recommendations.json` |
 | Backtests | `data/backtests/` |
 | Momentum | `data/momentum/` |
 | Portfolio | `data/portfolio/` |

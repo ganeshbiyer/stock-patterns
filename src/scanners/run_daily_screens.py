@@ -574,6 +574,17 @@ def run(markets: list[str] | None = None, download_candles: bool = True) -> None
         # markets.json, so we don't skip them here.
         run_for_market(m, download_candles=download_candles)
 
+    # Rebuild the Recommendations page for each country just scanned.
+    try:
+        import recommendations as _rec  # type: ignore[import-not-found]
+        for c in _rec.countries_for(target_markets):
+            res = _rec.build(c)
+            print(f"[recommendations] {c}: {len(res.get('swing', []))} swing, "
+                  f"{len(res.get('positional', []))} positional" if res.get("ok") else
+                  f"[recommendations] {c}: {res.get('error')}")
+    except Exception as exc:  # pragma: no cover
+        print(f"[recommendations] skipped: {exc}")
+
 
 if __name__ == "__main__":
     # Accept optional market filter from command line.

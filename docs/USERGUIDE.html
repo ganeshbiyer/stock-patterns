@@ -50,18 +50,20 @@ page</a>
 <li><a href="#reading-the-research-panel"
 id="toc-reading-the-research-panel">Reading the research panel</a></li>
 </ul></li>
-<li><a href="#7-backtest-page" id="toc-7-backtest-page">7. Backtest
+<li><a href="#7-recommendations-page" id="toc-7-recommendations-page">7.
+Recommendations page</a></li>
+<li><a href="#8-backtest-page" id="toc-8-backtest-page">8. Backtest
 page</a></li>
-<li><a href="#8-momentum-page" id="toc-8-momentum-page">8. Momentum
+<li><a href="#9-momentum-page" id="toc-9-momentum-page">9. Momentum
 page</a></li>
-<li><a href="#9-portfolio-page" id="toc-9-portfolio-page">9. Portfolio
-page</a></li>
-<li><a href="#10-watchlist-page" id="toc-10-watchlist-page">10.
+<li><a href="#10-portfolio-page" id="toc-10-portfolio-page">10.
+Portfolio page</a></li>
+<li><a href="#11-watchlist-page" id="toc-11-watchlist-page">11.
 Watchlist page</a></li>
-<li><a href="#11-troubleshooting" id="toc-11-troubleshooting">11.
+<li><a href="#12-troubleshooting" id="toc-12-troubleshooting">12.
 Troubleshooting</a></li>
-<li><a href="#12-where-your-data-lives"
-id="toc-12-where-your-data-lives">12. Where your data lives</a></li>
+<li><a href="#13-where-your-data-lives"
+id="toc-13-where-your-data-lives">13. Where your data lives</a></li>
 </ul></li>
 </ul></nav><main><h1 id="stock-patterns--user-guide">Stock Patterns — User Guide</h1>
 <p><em>Updated 11 December 2026.</em></p>
@@ -199,11 +201,16 @@ market close)</h2>
 </tr>
 <tr class="odd">
 <td>5</td>
-<td><strong>Portfolio</strong> → Exit Check</td>
-<td>See holdings that broke their N-day low</td>
+<td><strong>Recommendations</strong> page</td>
+<td>Swing and Positional picks with levels, rebuilt after the scans</td>
 </tr>
 <tr class="even">
 <td>6</td>
+<td><strong>Portfolio</strong> → Exit Check</td>
+<td>See holdings that broke their N-day low</td>
+</tr>
+<tr class="odd">
+<td>7</td>
 <td><strong>Markets → Sector Rotation (RRG)</strong></td>
 <td>See which sectors are gaining or losing relative strength</td>
 </tr>
@@ -215,8 +222,8 @@ Run it again later.</p>
 <hr />
 <h2 id="4-header">4. Header</h2>
 <ul>
-<li><strong>Page tabs:</strong> Markets, Watchlist, Scanners, Backtest,
-Momentum, Portfolio and Settings.</li>
+<li><strong>Page tabs:</strong> Markets, Watchlist, Scanners,
+Recommendations, Backtest, Momentum, Portfolio and Settings.</li>
 <li><strong>Market status:</strong> shows whether the Indian and US
 markets are open.</li>
 <li><strong>Actions:</strong> download candles, download fundamentals,
@@ -406,7 +413,52 @@ adds delivery that isn't directional, and BE-series stocks always show
 </ul></li>
 </ul>
 <hr />
-<h2 id="7-backtest-page">7. Backtest page</h2>
+<h2 id="7-recommendations-page">7. Recommendations page</h2>
+<p>Swing and Positional picks, built from the latest scan results. The
+page rebuilds after every scan run. Use <strong>India</strong> or
+<strong>US</strong> to switch countries, <strong>Top</strong> to set how
+many picks each list shows (default 10), and <strong>Rebuild</strong> to
+build it again now.</p>
+<p><strong>Swing</strong> (days to about 3 weeks, daily levels)</p>
+<ul>
+<li>A Donchian, VCP, Follow The Leaders or CAR + Darvas breakout in the
+last 3 bars, or a setup within 3% of its trigger.</li>
+<li>Close above the 20 and 50 DMA, and RVOL at least 1.2 (best of the
+last 3 bars).</li>
+<li><strong>Entry</strong> is the close for a breakout, or the trigger
+for a setup. <strong>Stop</strong> is the nearest support minus a
+quarter ATR, or 1.5 ATR when no support is close.
+<strong>Target</strong> is the first resistance above entry, or 3R when
+there is none. Picks need R:R of 2 or more.</li>
+</ul>
+<p><strong>Positional</strong> (weeks to months, weekly levels)</p>
+<ul>
+<li>A Blue sky, Multi-year base, Cycle-high or IPO base result, or an RS
+leader (RS rank 90 or more).</li>
+<li>Close above a rising 200 DMA, RS rank 80 or more, and fundamentals
+not Weak.</li>
+<li><strong>Stop</strong> is 2% under the nearest weekly support, or 3%
+under the 200 DMA. <strong>Target</strong> is the next weekly
+resistance, or Open when there is none.</li>
+</ul>
+<p><strong>Score</strong> (0–100) adds the number of scans hit, RS rank,
+the sector's 3-month rank, RVOL, the fundamentals score and a fresh
+breakout. RS rank is 1–99 within the country's scanned stocks, from 3,
+6, 9 and 12-month returns.</p>
+<p><strong>Support and Resistance</strong> are the two nearest levels
+each way, from clusters of swing highs and lows (the 50 and 200 DMA
+count as support). ATH marks the all-time high; <strong>Blue
+sky</strong> means the stock is at or near it with nothing overhead.</p>
+<p><strong>Event</strong> shows the next corporate event: the NSE event
+calendar for India (refresh it in Markets → Events) and the next
+earnings date for US (from Yahoo, checked once a day). ⚠ marks an event
+within 5 days.</p>
+<p>India drops stocks under ASM/GSM. Click a row to see its chart with
+the levels, entry, stop and target, and the full list of reasons. The
+chart opens under the row; click the row again to close it.
+<strong>+</strong> adds the stock to a watchlist.</p>
+<hr />
+<h2 id="8-backtest-page">8. Backtest page</h2>
 <ol type="1">
 <li>Choose the <strong>scan</strong>, <strong>universe</strong> (any
 stock list in <code>data/symbols</code>), <strong>dates</strong> and
@@ -453,7 +505,7 @@ trend-break is still at 20.</li>
 listed separately.</li>
 </ul>
 <hr />
-<h2 id="8-momentum-page">8. Momentum page</h2>
+<h2 id="9-momentum-page">9. Momentum page</h2>
 <ol type="1">
 <li>Click <strong>Define Momentum Scan</strong>. Set the name, market,
 source (symbol list or watchlist), benchmark, Top N, exit rank, capital
@@ -464,7 +516,7 @@ score, and stocks failing the trend gate are excluded.</li>
 the exit rank, then buy the next best to get back to Top N.</li>
 </ol>
 <hr />
-<h2 id="9-portfolio-page">9. Portfolio page</h2>
+<h2 id="10-portfolio-page">10. Portfolio page</h2>
 <ul>
 <li>Create a portfolio with <strong>New Portfolio</strong>, then use
 <strong>Add Holding</strong> (symbol, buy price, quantity, buy
@@ -482,7 +534,7 @@ sortable tables and CSV export.</li>
 first.</li>
 </ul>
 <hr />
-<h2 id="10-watchlist-page">10. Watchlist page</h2>
+<h2 id="11-watchlist-page">11. Watchlist page</h2>
 <ul>
 <li>Add stocks with <strong>+Watch</strong> from any row, or from the
 watchlist page.</li>
@@ -492,7 +544,7 @@ delete lists.</li>
 appears. Dismiss it once you've looked.</li>
 </ul>
 <hr />
-<h2 id="11-troubleshooting">11. Troubleshooting</h2>
+<h2 id="12-troubleshooting">12. Troubleshooting</h2>
 <table>
 <thead>
 <tr class="header">
@@ -551,7 +603,7 @@ action.</td>
 </tbody>
 </table>
 <hr />
-<h2 id="12-where-your-data-lives">12. Where your data lives</h2>
+<h2 id="13-where-your-data-lives">13. Where your data lives</h2>
 <table>
 <thead>
 <tr class="header">
@@ -578,18 +630,23 @@ action.</td>
 <td><code>data/market_data/</code></td>
 </tr>
 <tr class="odd">
+<td>Recommendations</td>
+<td><code>data/market_data/recommendations/</code>, settings in
+<code>data/config/recommendations.json</code></td>
+</tr>
+<tr class="even">
 <td>Backtests</td>
 <td><code>data/backtests/</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Momentum</td>
 <td><code>data/momentum/</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Portfolio</td>
 <td><code>data/portfolio/</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Bhavcopy settings</td>
 <td><code>data/config/bhav.json</code></td>
 </tr>
