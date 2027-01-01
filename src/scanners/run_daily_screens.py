@@ -72,6 +72,7 @@ mod_donchian = importlib.import_module("donchian")
 mod_cycle = importlib.import_module("cycle_high")
 mod_car = importlib.import_module("car_darvas")
 mod_ftl = importlib.import_module("follow_leaders")
+mod_comp = importlib.import_module("composite_pullback")
 
 SCREENS = [
     ("VCP", mod_vcp.scan_vcp, {"period": "6mo"}),
@@ -82,7 +83,12 @@ SCREENS = [
     ("Cycle-high breakout", mod_cycle.scan_cycle_high, {"period": "max"}),
     ("CAR + Darvas", mod_car.scan_car_darvas, {"period": "2y"}),
     ("Follow The Leaders", mod_ftl.scan_follow_leaders, {"period": "2y"}),
+    ("Composite pullback", mod_comp.scan_composite, {"period": "2y"}),
 ]
+
+# Scans whose signal is a one-day event (no forming stage): a row that stops
+# signalling goes straight to played_out instead of back to forming.
+EVENT_SCANS = {"Composite pullback"}
 
 STATE_DIR: Path = DATA_DIR / "scanner" / "screen_state"
 CRITERIA_PATH: Path = DATA_DIR / "scanner" / "scanner_criteria.json"
@@ -118,6 +124,9 @@ DIAG_COLS = [
     "car", "car_run", "car_trigger",
     # Follow The Leaders (tight box after a big run)
     "box_days", "box_depth_pct", "runup_pct", "rs_rank",
+    # Composite pullback (composite.py indicators, daily pullback long)
+    "signal_date", "atr", "stop_2atr", "low20", "rs_63_pct", "comp_score",
+    "rsi", "adx", "regime",
 ]
 
 # Schema for scanner state files (forming.csv, fresh_breakouts.csv, played_out.csv).
@@ -166,6 +175,15 @@ STATE_SCHEMA = {
     "box_depth_pct": (float, int, type(None)),
     "runup_pct": (float, int, type(None)),
     "rs_rank": (float, int, type(None)),
+    "signal_date": (str, type(None)),
+    "atr": (float, int, type(None)),
+    "stop_2atr": (float, int, type(None)),
+    "low20": (float, int, type(None)),
+    "rs_63_pct": (float, int, type(None)),
+    "comp_score": (float, int, type(None)),
+    "rsi": (float, int, type(None)),
+    "adx": (float, int, type(None)),
+    "regime": (str, type(None)),
 }
 STATE_REQUIRED = ["ticker", "scan", "status"]
 
@@ -457,7 +475,7 @@ def run_for_market(market_name: str, download_candles: bool = False) -> None:
                         ).days
                     except Exception:
                         days_as_breakout = 0
-                if days_as_breakout <= 1:
+                if days_as_breakout <= 1 and r["scan"] not in EVENT_SCANS:
                     # Breakout didn't sustain (1-day wonder): move back to forming.
                     row.update(
                         ticker=r["ticker"],

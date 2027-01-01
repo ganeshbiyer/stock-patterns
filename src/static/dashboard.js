@@ -80,6 +80,13 @@ const SCAN_CRITERIA_DEFAULTS = {
     vol_dryup_max: { default: 1.0, type: "float", hint: "Box avg volume / 50-day avg volume. Lower = drier." },
     rs_div_drop: { default: 0, type: "float", hint: "RS divergence: index fell at least this % during the box while the stock held and its RS line is within 2% of its 52-week high (0 = off)." },
   },
+  "Composite pullback": {
+    adx_min: { default: 22, type: "float", hint: "Trend gate: ADX(14) at least this, with +DI above -DI." },
+    rvol_min: { default: 1.0, type: "float", hint: "Relative volume (volume / 20-day average) at least this." },
+    atr_stop: { default: 2.0, type: "float", hint: "Initial stop = entry - this x ATR(14)." },
+    exit_low_n: { default: 20, type: "int", hint: "Exit on the lowest low of the last N days (the stop only moves up)." },
+    regime_ma: { default: 100, type: "int", hint: "Market filter: buy only while NIFTY 50 is above its N-day average." },
+  },
   "Donchian breakout": {
     donchian_period: { default: 20, type: "int", hint: "Lookback for Donchian upper band (bars)." },
     vol_multiple: { default: 1.0, type: "float", hint: "RVol threshold. Higher = more volume support." },
@@ -261,6 +268,7 @@ const SCAN_LABELS = {
   'Cycle-high breakout': 'Cycle High',
   'CAR + Darvas': 'CAR Darvas',
   'Follow The Leaders': 'Leaders',
+  'Composite pullback': 'Composite',
 };
 const CYCLE_STAGE_LABELS = {
   watch: 'Watch', breakout: 'Breakout', ath_test: 'ATH Test', ath_breakout: 'ATH Breakout',
@@ -603,7 +611,7 @@ function renderStatBoxes() {
   const activeEl = activeId ? document.getElementById(activeId) : null;
   if (activeEl) activeEl.classList.add('active');
 
-  ['filt-all','filt-vcp','filt-blue','filt-ipo','filt-myb','filt-donchian','filt-cycle','filt-car','filt-ftl'].forEach(id => {
+  ['filt-all','filt-vcp','filt-blue','filt-ipo','filt-myb','filt-donchian','filt-cycle','filt-car','filt-ftl','filt-comp'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
@@ -615,6 +623,7 @@ function renderStatBoxes() {
     : filterScan === 'Cycle-high breakout' ? 'filt-cycle'
     : filterScan === 'CAR + Darvas' ? 'filt-car'
     : filterScan === 'Follow The Leaders' ? 'filt-ftl'
+    : filterScan === 'Composite pullback' ? 'filt-comp'
     : 'filt-donchian';
   const activeBtnEl = document.getElementById(activeBtn);
   if (activeBtnEl) activeBtnEl.classList.add('active');
@@ -1375,6 +1384,10 @@ async function renderChart() {
     if (row.scan === 'Follow The Leaders' && row.resistance) {
       addLegendItem(legend, 'Pivot (box high)', 'resistance', 'dashed');
     }
+    if (row.scan === 'Composite pullback') {
+      if (row.stop_2atr) addLegendItem(legend, 'Stop (close − 2×ATR)', 'resistance', 'dashed');
+      if (row.low20) addLegendItem(legend, '20-day low (exit)', 'donchian_low', 'dashed');
+    }
     if (row.scan === 'Donchian breakout') {
       if (row.donchian_high) addLegendItem(legend, 'Donchian High', 'donchian_high', 'dashed');
       if (row.donchian_low) addLegendItem(legend, 'Donchian Low', 'donchian_low', 'dashed');
@@ -1601,6 +1614,21 @@ function drawChart(hoverIdx) {
       parts.push(`<line x1="${plotLeft}" y1="${y}" x2="${plotRight}" y2="${y}" stroke="${t.donchianLow}" stroke-width="1.5" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>`);
       parts.push(`<rect x="${(plotLeft + 2).toFixed(1)}" y="${((y + 16) - 11).toFixed(1)}" width="${(('DC-L'.length + 1 + dcLow.toFixed(2).length) * 6.8 + 4).toFixed(1)}" height="14" rx="2" fill="${t.bg}" fill-opacity="0.85"/>`);
       parts.push(`<text x="${(plotLeft + 4).toFixed(1)}" y="${(y + 16).toFixed(1)}" fill="${t.donchianLow}" font-size="11" font-weight="700" font-family="system-ui" text-anchor="start">DC-L ${dcLow.toFixed(2)}</text>`);
+    }
+  }
+
+  // Composite pullback: initial stop (close - 2 x ATR) and the 20-day-low exit
+  if (chartRow && chartRow.scan === 'Composite pullback') {
+    const lv = [
+      [chartRow.stop_2atr ? parseFloat(chartRow.stop_2atr) : null, 'STOP', t.resistance, -5],
+      [chartRow.low20 ? parseFloat(chartRow.low20) : null, '20D-L', t.donchianLow, 16],
+    ];
+    for (const [v, lab, col, dy] of lv) {
+      if (!v || !isFinite(v)) continue;
+      const y = yOf(v);
+      parts.push(`<line x1="${plotLeft}" y1="${y}" x2="${plotRight}" y2="${y}" stroke="${col}" stroke-width="1.5" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>`);
+      parts.push(`<rect x="${(plotLeft + 2).toFixed(1)}" y="${((y + dy) - 11).toFixed(1)}" width="${((lab.length + 1 + v.toFixed(2).length) * 6.8 + 4).toFixed(1)}" height="14" rx="2" fill="${t.bg}" fill-opacity="0.85"/>`);
+      parts.push(`<text x="${(plotLeft + 4).toFixed(1)}" y="${(y + dy).toFixed(1)}" fill="${col}" font-size="11" font-weight="700" font-family="system-ui" text-anchor="start">${lab} ${v.toFixed(2)}</text>`);
     }
   }
 
@@ -3213,6 +3241,7 @@ const SCANNERS = [
   "Cycle-high breakout",
   "CAR + Darvas",
   "Follow The Leaders",
+  "Composite pullback",
 ];
 
 let symbolLists = [];   // {file, name, count}
@@ -8629,6 +8658,7 @@ function scanAbbr(name) {
     'Cycle-high breakout': 'CH',
     'CAR + Darvas': 'CAR',
     'Follow The Leaders': 'FTL',
+    'Composite pullback': 'CMP',
   };
   return map[name] || name;
 }
@@ -13963,7 +13993,12 @@ async function setupSaveDataDir() {
 // scan results and candles (src/scanners/recommendations.py).
 let recCountry = localStorage.getItem('stockpatterns-rec-country') || 'india';
 let recData = null;
-let recSelected = null;  // {list: 'swing'|'positional', idx}
+let recSelected = null;  // {list: 'swing'|'positional'|'composite', idx}
+
+function _recList(list) {
+  if (!recData) return [];
+  return (list === 'swing' ? recData.swing : list === 'positional' ? recData.positional : recData.composite) || [];
+}
 
 function initRecommendationsPage() {
   if (!['india', 'us'].includes(recCountry)) recCountry = 'india';
@@ -14036,7 +14071,7 @@ async function loadRecommendations(rebuild) {
     recSelected = null;
     renderRecommendations();
     if (meta) meta.textContent = 'Data ' + (d.data_date || '–') + ' · built ' + (d.built_at || '').replace('T', ' ') + ' · ' + (d.markets || []).join(', ');
-    setFooterStatus(label + ' recommendations: ' + d.swing.length + ' swing, ' + d.positional.length + ' positional', '#1baf7a');
+    setFooterStatus(label + ' recommendations: ' + d.swing.length + ' swing, ' + d.positional.length + ' positional, ' + (d.composite || []).length + ' composite', '#1baf7a');
     _recClearStatusSoon(4000);
   } catch (e) {
     setFooterStatus('Recommendations failed: ' + e.message, '#e34948');
@@ -14074,9 +14109,13 @@ function renderRecommendations() {
   const ps = document.getElementById('rec-pos-body');
   if (!sw || !ps) return;
   const none = (cols, msg) => '<tr><td colspan="' + cols + '" class="rec-empty">' + msg + '</td></tr>';
+  const cb = document.getElementById('rec-comp-body');
+  const ci = document.getElementById('rec-comp-info');
   if (!recData) {
     sw.innerHTML = none(13, 'No recommendations yet. Run the scans, then Rebuild.');
     ps.innerHTML = none(13, '');
+    if (cb) cb.innerHTML = none(14, '');
+    if (ci) ci.innerHTML = '';
     return;
   }
   const why = p => {
@@ -14118,13 +14157,74 @@ function renderRecommendations() {
     '<td class="text-right">' + (p.blue_sky ? 'Blue sky' : _recLevels(p.resistances)) + '</td>' +
     ev(p) + why(p) + wl(p) + '</tr>').join('')
     : none(13, 'No positional candidates pass the filters today.');
+  renderCompositeRecs(cb, ci, none, ev, why, wl);
+}
+
+async function saveRecCompEquity() {
+  const el = document.getElementById('rec-comp-equity');
+  const v = parseFloat(el && el.value);
+  if (!v || v < 1000) return;
+  try {
+    await fetch('/recommendations-settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({settings: {comp_equity: v}})});
+    loadRecommendations(true);
+  } catch (e) {
+    setFooterStatus('Could not save equity: ' + e.message, '#e34948');
+  }
+}
+
+function _recCompStatus(s) {
+  const cls = s === 'Buy next open' ? 'rec-breakout' : 'rec-near';
+  return '<span class="rec-badge ' + cls + '">' + escapeHtml(s || '') + '</span>';
+}
+
+function renderCompositeRecs(cb, ci, none, ev, why, wl) {
+  if (!cb) return;
+  const info = recData.composite_info || {};
+  const rg = info.regime || {};
+  if (ci) {
+    let html = '';
+    if (rg.state === 'on' || rg.state === 'off') {
+      const on = rg.state === 'on';
+      html += '<span class="rec-badge ' + (on ? 'rec-breakout' : 'rec-near') + '">Market filter ' + (on ? 'ON' : 'OFF') + '</span> ' +
+        'NIFTY 50 ' + _recFmt(rg.close) + (on ? ' above ' : ' below ') + 'its ' + rg.ma + '-day average ' + _recFmt(rg.ma_value) +
+        ' (' + (rg.pct > 0 ? '+' : '') + rg.pct + '%, ' + escapeHtml(rg.date || '') + ')' + (on ? '' : ' · no new buys');
+    } else if (recCountry === 'india') {
+      html += '<span class="rec-badge rec-near">Market filter ?</span> ' + escapeHtml(rg.note || 'NIFTY 50 candles missing: run Download Candle Data.');
+    }
+    if (recCountry === 'india') {
+      html += ' · ' + escapeHtml(info.universe || 'Nifty 200') + ' · ₹' + Number(info.per_trade || 20000).toLocaleString('en-IN') + ' a trade (' + (info.pct ?? 10) + '% of equity ' +
+        '<input type="number" id="rec-comp-equity" min="1000" step="1000" value="' + Number(info.equity || 200000) + '" title="Your current equity for this strategy. Each trade is ' + (info.pct ?? 10) + '% of it (compounding); update it as it grows." onchange="saveRecCompEquity()" style="width:90px;font-size:0.72rem;padding:1px 4px;">' +
+        '), max ' + (info.max_open || 10) + ' open · results are modelled: paper-trade 40-60 trading days first';
+    }
+    if (info.note) html += (html ? ' · ' : '') + escapeHtml(info.note);
+    ci.innerHTML = html;
+  }
+  const list = recData.composite || [];
+  if (!list.length) {
+    cb.innerHTML = none(14, recCountry === 'india' ? 'No Composite pullback signals on the latest close.' : 'India only.');
+    return;
+  }
+  cb.innerHTML = list.map((p, i) =>
+    '<tr id="rec-row-composite-' + i + '" title="Click for chart and reasons" onclick="selectRecommendation(\'composite\',' + i + ',true)"' + (p.in_slots ? '' : ' style="opacity:.6"') + '>' +
+    '<td class="text-right">' + p.rank + '</td>' +
+    '<td class="text-left rec-sym"><span class="rec-caret">▸</span>' + escapeHtml(p.symbol) + (p.asm_gsm ? ' <span title="Under ASM/GSM" style="color:#e0882c">⚑</span>' : '') + '</td>' +
+    '<td class="text-right">' + _recFmt(p.close) + '</td>' +
+    '<td class="text-left">' + _recCompStatus(p.status) + '</td>' +
+    '<td class="text-right">Next open</td>' +
+    '<td class="text-right" style="color:#e34948;">' + _recFmt(p.stop) + ' <span style="opacity:.7">(' + (p.risk_pct ?? '–') + '%)</span></td>' +
+    '<td class="text-right" style="color:#e0882c;">' + _recFmt(p.low20) + '</td>' +
+    '<td class="text-right">' + (p.rs_63_pct === null || p.rs_63_pct === undefined ? '–' : (p.rs_63_pct > 0 ? '+' : '') + p.rs_63_pct + '%') + '</td>' +
+    '<td class="text-right">' + (p.comp_score ?? '–') + '/6</td>' +
+    '<td class="text-right">' + (p.rvol ?? '–') + '</td>' +
+    '<td class="text-right" title="₹' + (p.value ?? '–') + ' at today\'s close">' + (p.qty ?? '–') + '</td>' +
+    ev(p) + why(p) + wl(p) + '</tr>').join('');
 }
 
 function _recNarrow() { return true; }  // details always open under the clicked row
 
 async function selectRecommendation(list, idx, fromUser) {
   if (!recData) return;
-  const p = (list === 'swing' ? recData.swing : recData.positional)[idx];
+  const p = _recList(list)[idx];
   if (!p) return;
   const narrow = _recNarrow();
   const same = recSelected && recSelected.list === list && recSelected.idx === idx;
@@ -14149,9 +14249,22 @@ async function selectRecommendation(list, idx, fromUser) {
     chartId = 'rec-x-chart'; bodyId = 'rec-x-body';
   }
   const title = document.getElementById('rec-detail-title');
-  if (title) title.textContent = p.symbol + ' · ' + (list === 'swing' ? 'Swing' : 'Positional') + (p.sector ? ' · ' + p.sector : '');
+  if (title) title.textContent = p.symbol + ' · ' + (list === 'swing' ? 'Swing' : list === 'positional' ? 'Positional' : 'Composite pullback') + (p.sector ? ' · ' + p.sector : '');
   const body = document.getElementById(bodyId);
-  if (body) {
+  if (body && list === 'composite') {
+    const lv = (k, v) => '<div class="k">' + k + '</div><div>' + v + '</div>';
+    body.innerHTML =
+      '<div style="margin-bottom:6px;"><b>#' + p.rank + ' by 63-day return</b> <span style="color:var(--muted-dark)">· signal ' + escapeHtml(p.signal_date || '') + ' · ' + escapeHtml(p.status || '') + '</span></div>' +
+      '<b>Why</b><ul>' + (p.reasons || []).map(r => '<li>' + escapeHtml(r) + '</li>').join('') + '</ul>' +
+      '<div class="rec-levels">' +
+      lv('Entry', 'Next day\'s open') +
+      lv('Stop', 'Entry − 2 × ATR (' + _recFmt(p.atr) + '); from today\'s close ' + _recFmt(p.stop) + ' (' + (p.risk_pct ?? '–') + '%)') +
+      lv('Exit', '20-day low, raised daily from the day after entry, never lowered. Today ' + _recFmt(p.low20)) +
+      lv('Target', 'None') +
+      lv('Size', (p.qty ?? '–') + ' shares ≈ ₹' + (p.value ?? '–')) +
+      (p.event ? lv('Event', _recEvent(p.event)) : '') +
+      '</div>';
+  } else if (body) {
     const lv = (k, v) => '<div class="k">' + k + '</div><div>' + v + '</div>';
     body.innerHTML =
       (p.score_parts ? '<div style="margin-bottom:6px;"><b>Score ' + p.score + '</b> <span style="color:var(--muted-dark)">= ' + Object.entries(p.score_parts).map(([k, v]) => k + ' ' + v).join(' + ') + '</span></div>' : '') +
@@ -14176,6 +14289,7 @@ async function selectRecommendation(list, idx, fromUser) {
     if (!recSelected || recSelected.list !== list || recSelected.idx !== idx) return;
     let c = (d.candles || []).map(r => ({date: r[0], o: r[1], h: r[2], l: r[3], c: r[4]}));
     if (list === 'positional') c = aggregateCandles(c, 'Weekly').slice(-104);
+    else if (list === 'composite') c = c.slice(-90);
     else c = c.slice(-120);
     drawRecChart(box, c, p);
   } catch (e) {
@@ -14193,6 +14307,7 @@ function drawRecChart(box, candles, p) {
   if (p.entry) lines.push({v: p.entry, c: '#4a90e2', lab: 'Entry', dash: true});
   if (p.stop) lines.push({v: p.stop, c: '#e34948', lab: 'Stop', dash: true});
   if (p.target) lines.push({v: p.target, c: '#1baf7a', lab: 'Target', dash: true});
+  if (p.low20) lines.push({v: p.low20, c: '#e0882c', lab: '20D low', dash: true});
   let lo = Math.min(...candles.map(k => k.l)), hi = Math.max(...candles.map(k => k.h));
   lines.forEach(l => { lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
   const span = (hi - lo) || 1; lo -= span * 0.03; hi += span * 0.03;

@@ -26,8 +26,10 @@ import numpy as np
 import pandas as pd
 
 RELEASE = "https://github.com/Johnbrick123/sp500-data/releases/download/data/{f}"
+API = "https://api.github.com/repos/Johnbrick123/sp500-data"
 SOURCE_FILES = ["prices.parquet", "membership_intervals.parquet", "no_trade_days.csv",
                 "exit_gaps.csv", "recycled_tickers.csv"]
+REQUIRED_FILES = {"prices.parquet", "membership_intervals.parquet"}
 SRC_DIR = "us_source"            # data/universe/us_source
 META = "us_source_meta.json"
 MARKER = ".us_pit_built"
@@ -62,16 +64,43 @@ def _get(sess, url: str, tries: int = 4):
     raise RuntimeError(url)
 
 
-def _remote_stamp(sess, name: str) -> dict:
+def _remote_stamp(sess, url: str) -> dict | None:
+    """Headers of a release asset, or None when the asset is missing (404)."""
+    import requests
     # GET + close after the headers: some proxies/CDNs reject HEAD on release assets
-    with _get(sess, RELEASE.format(f=name)) as r:
-        return {"etag": r.headers.get("ETag", ""), "size": r.headers.get("Content-Length", ""),
-                "modified": r.headers.get("Last-Modified", "")}
+    try:
+        with _get(sess, url) as r:
+            return {"etag": r.headers.get("ETag", ""), "size": r.headers.get("Content-Length", ""),
+                    "modified": r.headers.get("Last-Modified", "")}
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 404:
+            return None
+        raise
+
+
+def _snapshot_url(sess, name: str) -> str | None:
+    """URL of `name` in the newest monthly snapshot-YYYY-MM release that has it."""
+    try:
+        r = sess.get(f"{API}/releases?per_page=20", timeout=30)
+        r.raise_for_status()
+        rels = sorted((x for x in r.json() if str(x.get("tag_name", "")).startswith("snapshot-")),
+                      key=lambda x: x["tag_name"], reverse=True)
+        for rel in rels:
+            for a in rel.get("assets", []):
+                if a.get("name") == name:
+                    return a["browser_download_url"]
+    except Exception as exc:  # pragma: no cover - network
+        print(f"[us_pit] snapshot lookup failed: {exc}")
+    return None
 
 
 def download_source(data_dir: Path, force: bool = False) -> dict:
     """Fetch the release files into data/universe/us_source when they changed.
-    Returns {"changed": bool, "files": [...]}."""
+
+    The nightly 'data' release is rebuilt in place, so a file can be missing for a
+    while (404). Then: keep the local copy if there is one; otherwise take it from
+    the newest monthly snapshot release. top_up() fills recent days from Yahoo.
+    Returns {"changed": bool, "files": [...], "warnings": [...]}."""
     import requests
 
     src = Path(data_dir) / "universe" / SRC_DIR
@@ -80,13 +109,32 @@ def download_source(data_dir: Path, force: bool = False) -> dict:
     meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
     sess = requests.Session()
     sess.headers["User-Agent"] = "Patterns/us_pit"
-    changed = []
+    changed, warnings = [], []
     for name in SOURCE_FILES:
-        stamp = _remote_stamp(sess, name)
+        url = RELEASE.format(f=name)
+        stamp = _remote_stamp(sess, url)
+        if stamp is None:
+            if (src / name).exists():
+                msg = f"{name} missing from the nightly release (being republished?); kept local copy"
+                print(f"[us_pit] {msg}")
+                warnings.append(msg)
+                continue
+            url = _snapshot_url(sess, name)
+            if url is None:
+                if name in REQUIRED_FILES:
+                    raise RuntimeError(f"{name} is missing from the sp500-data release and no "
+                                       f"snapshot has it; try again later")
+                warnings.append(f"{name} not available; skipped")
+                continue
+            stamp = _remote_stamp(sess, url) or {}
+            stamp["url"] = url
+            msg = f"{name} missing from the nightly release; using {url.split('/')[-2]}"
+            print(f"[us_pit] {msg}")
+            warnings.append(msg)
         if not force and (src / name).exists() and meta.get(name) == stamp:
             continue
         tmp = src / (name + ".part")
-        with _get(sess, RELEASE.format(f=name)) as r:
+        with _get(sess, url) as r:
             with open(tmp, "wb") as fh:
                 for chunk in r.iter_content(1 << 20):
                     fh.write(chunk)
@@ -95,7 +143,7 @@ def download_source(data_dir: Path, force: bool = False) -> dict:
         changed.append(name)
         print(f"[us_pit] downloaded {name} ({(src / name).stat().st_size / 1e6:.1f} MB)")
     meta_p.write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    return {"changed": bool(changed), "files": changed}
+    return {"changed": bool(changed), "files": changed, "warnings": warnings}
 
 
 # ------------------------------------------------------------------ build
@@ -363,6 +411,8 @@ def update(data_dir: Path, start: str = DEFAULT_START, force: bool = False) -> d
         res["changed"] = True
     tu = top_up(data)
     res["top_up"] = tu
+    if dl.get("warnings"):
+        res["warnings"] = dl["warnings"]
     if tu.get("topped_up"):
         res["changed"] = True
     return res

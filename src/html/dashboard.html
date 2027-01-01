@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stock Patterns Scanner — Dashboard</title>
-<link rel="stylesheet" href="/static/dashboard.css?v=105">
+<link rel="stylesheet" href="/static/dashboard.css?v=106">
 <script>
   /* Apply saved theme immediately to prevent flash of unstyled content */
   (function(){
@@ -162,6 +162,13 @@
         <div class="scan-note"><strong>Forming:</strong> the setup holds today; place a buy-stop at the box high. <strong>Breakout:</strong> today's close beat yesterday's box high.</div>
         <div class="scan-note">Backtest: Entry At trigger buys at the box high; Stop type Box low puts the stop at the box low, or N ATR below it.</div>
       </div>
+      <div class="scan-card">
+        <h3>Composite pullback <span class="badge">daily • trend pullback • backtested</span></h3>
+        <p>Six indicators, each with one job (composite.py): ADX 22+ with +DI above -DI (trend), MACD histogram above 0 (direction), RSI dipped into 35-50 within the last 6 days and closes back above 50 today but under 70 (timing), close above the 20-day Bollinger mid, relative volume 1+ and OBV above its 20 EMA (volume). Nifty 200 stocks only. Long only, delivery.</p>
+        <div class="scan-note"><strong>Signal</strong> = today's close (Fresh Breakout for one day). Buy at the next open; stop entry - 2 x ATR(14); exit when the 20-day low is broken (it only moves up). No target. Only while NIFTY 50 is above its 100-day average (Regime column).</div>
+        <div class="scan-note">Sizing: each trade 10% of current equity (₹2,00,000 start, compounding), max 10 open; extra signals ranked by 63-day return.</div>
+        <div class="scan-note">Ranked by 63-day return in Recommendations. Backtest results are modelled: paper-trade it for 40-60 trading days before real money.</div>
+      </div>
       <div class="scan-card scan-card-wide">
         <h3>Momentum Scan <span class="badge">composite score • capital-aware</span></h3>
         <p>Ranks stocks by a composite momentum score built from price returns over multiple lookback periods (1M, 3M, 6M, 12M) plus Relative Strength (RS) versus a benchmark (e.g. Nifty 500 for Indian markets). The score weights recent momentum more heavily, so stocks that are leading the market right now rise to the top.</p>
@@ -257,6 +264,6 @@
   </div>
 </div>
 
-<script src="/static/dashboard.js?v=226"></script>
+<script src="/static/dashboard.js?v=228"></script>
 </body>
 </html>

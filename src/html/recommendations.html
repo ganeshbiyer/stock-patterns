@@ -78,6 +78,38 @@ Hover a score to see its parts.">Score ▼</th>
             </table>
           </div>
         </div>
+        <div class="portfolio-section rec-section">
+          <div class="portfolio-section-header">
+            <h3 class="portfolio-section-title">Composite pullback <span class="rec-sub" id="rec-comp-sub">Nifty 200 · daily pullback long · buy next open · stop 2 × ATR · exit on the 20-day low · ranked by 63-day return · click a stock for its chart</span></h3>
+          </div>
+          <div class="rec-comp-info" id="rec-comp-info"></div>
+          <div class="portfolio-table-wrapper rec-table-wrap">
+            <table class="sp-table rec-table">
+              <colgroup>
+                <col style="width:4%"><col style="width:8.5%"><col style="width:6.5%"><col style="width:10%">
+                <col style="width:7%"><col style="width:10%"><col style="width:8%"><col style="width:6.5%">
+                <col style="width:6.5%"><col style="width:5%"><col style="width:5%"><col style="width:7%"><col style="width:12%"><col style="width:42px">
+              </colgroup>
+              <thead><tr>
+                <th class="text-right" title="Rank by 63-day return (relative strength). With fewer free slots than signals, buy from the top.">#</th>
+                <th class="text-left">Symbol</th>
+                <th class="text-right">Close</th>
+                <th class="text-left">Status</th>
+                <th class="text-right" title="Buy at the next day's open.">Entry</th>
+                <th class="text-right" title="Initial stop = entry - 2 x ATR(14). Shown from today's close; recalculate from the actual fill.">Stop 2×ATR</th>
+                <th class="text-right" title="Lowest low of the last 20 days. From the day after entry the stop moves up to it (never down); exit when it breaks.">20D low exit</th>
+                <th class="text-right" title="63-day return. The rank uses it.">RS 63d</th>
+                <th class="text-right" title="How many of the six indicator jobs agree (0-6).">Score</th>
+                <th class="text-right">RVOL</th>
+                <th class="text-right" title="Shares for the per-trade amount at today's close.">Qty</th>
+                <th class="text-left">Event</th>
+                <th class="text-left">Why</th>
+                <th></th>
+              </tr></thead>
+              <tbody id="rec-comp-body"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>

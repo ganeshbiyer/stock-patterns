@@ -14,7 +14,15 @@ the two nearest supports and resistances, and the next corporate event.
                 Close above a rising 200 DMA, RS rank >= 80, fundamentals
                 not Weak. Levels from weekly swing points.
 
-India drops ASM/GSM stocks; events come from the NSE calendar
+    Composite   (India) today's Composite pullback signals (composite.py,
+                the settings Ganesh backtested): entry next open, stop
+                entry - 2 x ATR, exit on the 20-day low, no target. Ranked
+                by 63-day return (RS).
+                Nifty 200 only, NIFTY 50 > 100 DMA. Each trade comp_pct % of
+                current equity (comp_equity, compounding), at most
+                comp_max_open open.
+
+India drops ASM/GSM stocks from Swing/Positional; events come from the NSE calendar
 (data/market_data/events/events.json). US events are earnings dates from
 yfinance, cached once a day.
 
@@ -50,6 +58,7 @@ CONFIG_PATH = DATA_DIR / "config" / "recommendations.json"
 
 SWING_SCANS = ("Donchian breakout", "VCP", "Follow The Leaders", "CAR + Darvas")
 POS_SCANS = ("Blue sky", "Multi-year base", "Cycle-high breakout", "IPO base")
+COMP_SCAN = "Composite pullback"
 
 DEFAULTS = {
     "top_n": 10,
@@ -60,6 +69,10 @@ DEFAULTS = {
     "pos_min_rs": 80,
     "rs_leader": 90,
     "event_warn_days": 5,
+    # Composite pullback (approved 2027-01-01: Rs 2 lakh, 10% of current equity a trade, max 10 open)
+    "comp_equity": 200000.0,
+    "comp_pct": 10.0,
+    "comp_max_open": 10,
 }
 
 
@@ -321,6 +334,101 @@ def _bars_since(df: pd.DataFrame, d) -> int | None:
     return int((df.index > ts).sum())
 
 
+def _comp_regime_ma(market: str) -> int:
+    """The scan's regime_ma (Criteria sidebar override, else composite_pullback.REGIME_MA)."""
+    try:
+        from composite_pullback import REGIME_MA  # type: ignore[import-not-found]
+        ma = REGIME_MA
+    except Exception:
+        ma = 100
+    try:
+        p = DATA_DIR / "scanner" / "scanner_criteria.json"
+        if p.exists():
+            v = json.loads(p.read_text(encoding="utf-8")).get(market, {}).get(COMP_SCAN, {}).get("regime_ma")
+            if v not in (None, ""):
+                ma = int(float(v))
+    except Exception:
+        pass
+    return ma
+
+
+def _composite_picks(key: str, scans: pd.DataFrame, markets: list[dict], last_day, st: dict,
+                     sec_map: dict, excluded: set) -> tuple[list[dict], dict]:
+    """Today's Composite pullback signals as trade plans, ranked by 63-day return (RS).
+
+    Rows come from the scan state (the scan runs composite.py's indicators()
+    and signals()); only signals on the latest candle date count.
+    """
+    per_trade = float(st["comp_equity"]) * float(st["comp_pct"]) / 100.0
+    regime_ma = _comp_regime_ma(markets[0]["name"] if markets else "")
+    info = {"per_trade": round(per_trade), "equity": st["comp_equity"], "pct": st["comp_pct"],
+            "max_open": st["comp_max_open"], "universe": "Nifty 200", "regime_ma": regime_ma,
+            "rank_by": "63-day return (RS)", "entry": "Next day's open",
+            "stop": "Entry - 2 x ATR(14)", "exit": "20-day low (lowest low of the last 20 bars, only moves up); no target",
+            "regime": None, "note": None}
+    if key != "india":
+        info["note"] = "Composite pullback was tested on NSE stocks only."
+        return [], info
+    try:
+        from composite_pullback import market_regime  # type: ignore[import-not-found]
+        info["regime"] = market_regime(on_date=last_day, regime_ma=regime_ma,
+                                       market=markets[0]["name"] if markets else None)
+    except Exception as exc:
+        info["regime"] = {"state": "unknown", "note": f"market filter: {exc}"}
+    if scans.empty or "scan" not in scans:
+        info["note"] = "Run the scans to get Composite pullback signals."
+        return [], info
+    rows = scans[(scans["scan"] == COMP_SCAN) & (scans["status"] == "fresh_breakout")].copy()
+    day = last_day.date().isoformat()
+    if "signal_date" in rows:
+        stale = rows[rows["signal_date"].astype(str) != day]
+        rows = rows[rows["signal_date"].astype(str) == day]
+        if rows.empty and not stale.empty:
+            info["note"] = f"No signals on {day}; the last scan's signals are from an older candle date. Run the scans."
+    rows = rows.drop_duplicates("ticker")
+    regime_state = (info["regime"] or {}).get("state", "unknown")
+    picks = []
+    for _, r in rows.iterrows():
+        t = str(r["ticker"])
+        base = t.upper().replace(".NS", "").replace(".BO", "")
+        close = _num(r.get("close"))
+        atr = _num(r.get("atr"))
+        if not close or atr is None:
+            continue
+        stop = close - 2.0 * atr
+        low20 = _num(r.get("low20"))
+        qty = int(per_trade // close) if close > 0 else 0
+        rs63 = _num(r.get("rs_63_pct"))
+        status = {"on": "Buy next open", "off": f"Skip: Nifty < {regime_ma} DMA"}.get(regime_state, "Check Nifty data")
+        reasons = [
+            "Pullback: RSI dipped to 35-50 and closed back above 50" + (f" (RSI {r.get('rsi')})" if _num(r.get('rsi')) else ""),
+            f"ADX {r.get('adx')} with +DI > -DI, MACD histogram > 0" if _num(r.get("adx")) else "ADX trend, MACD histogram > 0",
+            "Close above the 20-day Bollinger mid, OBV above its 20 EMA",
+            f"RVOL {_r(r.get('rvol'), 2)}",
+            f"63-day return {rs63:+.1f}%" if rs63 is not None else "63-day return n/a",
+        ]
+        if base in excluded:
+            reasons.append("Under ASM/GSM (the backtest did not exclude these)")
+        picks.append({
+            "symbol": base, "ticker": t, "market": r.get("market"), "close": _r(close),
+            "status": status, "signal_date": day,
+            "entry": None, "entry_text": "Next open",
+            "stop": _r(stop), "risk_pct": _r(2.0 * atr / close * 100, 1), "atr": _r(atr),
+            "low20": _r(low20), "target": None,
+            "qty": qty, "value": _r(qty * close, 0),
+            "rs_63_pct": _r(rs63, 2), "rs_rank": _num(r.get("rs_rank")),
+            "comp_score": _num(r.get("comp_score")), "rvol": _r(r.get("rvol"), 2),
+            "rsi": _num(r.get("rsi")), "adx": _num(r.get("adx")),
+            "sector": sec_map.get(base) or sec_map.get(t), "asm_gsm": base in excluded,
+            "reasons": reasons,
+        })
+    picks.sort(key=lambda x: -(x["rs_63_pct"] if x["rs_63_pct"] is not None else -1e9))
+    for i, p in enumerate(picks, 1):
+        p["rank"] = i
+        p["in_slots"] = i <= int(st["comp_max_open"])
+    return picks, info
+
+
 # ---------------------------------------------------------------- build
 
 def build(country: str) -> dict:
@@ -535,12 +643,13 @@ def build(country: str) -> dict:
 
     swing = sorted(swing, key=lambda x: -x["score"])[: st["top_n"]]
     positional = sorted(positional, key=lambda x: -x["score"])[: st["top_n"]]
+    composite, comp_info = _composite_picks(key, scans, markets, last_day, st, sec_map, excluded)
 
     # Events for the picks only.
-    picks_syms = sorted({p["symbol"] for p in swing + positional})
+    picks_syms = sorted({p["symbol"] for p in swing + positional + composite})
     events = _india_events() if key == "india" else _us_earnings(picks_syms)
     today = date.today()
-    for p in swing + positional:
+    for p in swing + positional + composite:
         e = events.get(p["symbol"])
         p["event"] = None
         if e and e.get("date"):
@@ -559,6 +668,7 @@ def build(country: str) -> dict:
         "markets": [m["name"] for m in markets],
         "settings": st,
         "swing": swing, "positional": positional,
+        "composite": composite, "composite_info": comp_info,
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write_json(result, OUT_DIR / f"{key}.json")
@@ -605,4 +715,5 @@ if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else "india"
     res = build(arg)
     print(json.dumps({k: res.get(k) for k in ("ok", "country", "data_date", "error")}),
-          len(res.get("swing", [])), "swing,", len(res.get("positional", [])), "positional")
+          len(res.get("swing", [])), "swing,", len(res.get("positional", [])), "positional,",
+          len(res.get("composite", [])), "composite")
